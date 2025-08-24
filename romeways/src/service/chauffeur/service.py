@@ -12,10 +12,6 @@ from romeways.src.domain.models.config.queue import GenericQueueConfig
 from romeways.src.domain.models.message import Message
 
 
-class Empty:
-    pass
-
-
 class ChauffeurService(IChauffeur):
     @classmethod
     async def run(cls, region_map: RegionMap, itineraries: List[Itinerary]):
@@ -72,7 +68,8 @@ class ChauffeurService(IChauffeur):
                 message_obj,
                 exception,
             )
-            await self._resend_message(message=message)
+            if message_obj.rw_resend_times < queue_config.retries:
+                await self._resend_message(message=message)
         except BaseException as exception:  # pylint: disable=W0718
             queue_config: GenericQueueConfig = self._itinerary.config
             logging.error(

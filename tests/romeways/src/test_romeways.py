@@ -31,6 +31,7 @@ def test_queue_consumer_invalid_controller():
         max_chunk_size=10,
         frequency=1,
         sequential=False,
+        retries=1,
     )
 
     with pytest.raises(TypeError) as exception:
@@ -50,6 +51,7 @@ def test_queue_consumer():
         max_chunk_size=10,
         frequency=1,
         sequential=False,
+        retries=1,
     )
 
     @romeways.queue_consumer(queue_name="test_queue_name", config=config)

@@ -25,6 +25,7 @@ def test_register_route():
         frequency=1,
         sequential=False,
         max_chunk_size=10,
+        retries=1,
     )
     callback = callback
 

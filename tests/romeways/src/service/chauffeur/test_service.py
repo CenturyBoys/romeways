@@ -20,6 +20,7 @@ def get_chauffeur_service(callback, sequential=False) -> ChauffeurService:
         frequency=1,
         max_chunk_size=1,
         sequential=sequential,
+        retries=1,
     )
 
     chauffeur = ChauffeurService(
@@ -180,6 +181,7 @@ async def test_run():
             frequency=1,
             max_chunk_size=1,
             sequential=False,
+            retries=1,
         ),
         callback=callback,
     )

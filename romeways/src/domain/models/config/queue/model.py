@@ -14,3 +14,4 @@ class GenericQueueConfig:
     frequency: float
     max_chunk_size: int
     sequential: bool
+    retries: int
