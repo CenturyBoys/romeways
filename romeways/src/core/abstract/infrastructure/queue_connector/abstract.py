@@ -1,5 +1,4 @@
 from abc import abstractmethod
-from typing import List
 
 from romeways.src.core.interfaces.infrastructure.queue_connector import IQueueConnector
 from romeways.src.domain.models.config.connector.model import GenericConnectorConfig
@@ -20,7 +19,7 @@ class AQueueConnector(IQueueConnector):
         pass
 
     @abstractmethod
-    async def get_messages(self, max_chunk_size: int) -> List[bytes]:
+    async def get_messages(self, max_chunk_size: int) -> list[bytes]:
         pass
 
     @abstractmethod

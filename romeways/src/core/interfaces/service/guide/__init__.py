@@ -1,1 +1,1 @@
-from .interface import IGuide
+from .interface import IGuide as IGuide

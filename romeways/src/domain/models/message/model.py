@@ -24,7 +24,7 @@ class Message:
         return cls(payload=payload, rw_resend_times=resend_times)
 
     def raise_resend_counter(self) -> Self:
-        return Message(self.payload, self.rw_resend_times + 1)
+        return type(self)(self.payload, self.rw_resend_times + 1)
 
     def to_json(self):
         return json.dumps(

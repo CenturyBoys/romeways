@@ -1,1 +1,1 @@
-from .exception import ResendException
+from .exception import ResendException as ResendException

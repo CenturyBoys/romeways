@@ -1,1 +1,1 @@
-from .infrastructure import Spawner
+from .infrastructure import Spawner as Spawner

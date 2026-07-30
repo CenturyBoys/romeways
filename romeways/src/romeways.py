@@ -1,11 +1,14 @@
 import asyncio
-from typing import Callable, Type
-
+import inspect
+import logging
+from collections.abc import Callable
 
 from .core.abstract.infrastructure.queue_connector import AQueueConnector
 from .domain.models.config.connector import GenericConnectorConfig
 from .domain.models.config.queue import GenericQueueConfig
 from .service.guide import GuideService
+
+logger = logging.getLogger("romeways")
 
 
 def queue_consumer(queue_name: str, config: GenericQueueConfig):
@@ -13,7 +16,7 @@ def queue_consumer(queue_name: str, config: GenericQueueConfig):
         raise TypeError("The config attribute is not a subclass of GenericQueueConfig")
 
     def request_guide(func: Callable):
-        if not asyncio.iscoroutinefunction(func):
+        if not inspect.iscoroutinefunction(func):
             raise TypeError("The callback is not a coroutine function")
         GuideService().register_route(queue_name, config, func)
         return func
@@ -22,7 +25,7 @@ def queue_consumer(queue_name: str, config: GenericQueueConfig):
 
 
 def connector_register(
-    connector: Type[AQueueConnector],
+    connector: type[AQueueConnector],
     config: GenericConnectorConfig,
     spawn_process: bool,
 ):
@@ -42,7 +45,14 @@ def connector_register(
 async def start():
     try:
         await GuideService().start()
-        while True:
+        # Idle keep-alive: the guide runs the consumers as background tasks; this task just
+        # stays alive until cancelled. Not a condition poll, so ASYNC110 does not apply.
+        while True:  # noqa: ASYNC110
             await asyncio.sleep(10)
-    except BaseException:  # pylint: disable=W0718
+    except asyncio.CancelledError:
         GuideService().end()
+        raise
+    except BaseException:  # pylint: disable=W0718
+        logger.exception("romeways queue watcher crashed")
+        GuideService().end()
+        raise

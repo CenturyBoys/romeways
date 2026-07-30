@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 
 import romeways
-from romeways import GenericQueueConfig, GenericConnectorConfig
+from romeways import GenericConnectorConfig, GenericQueueConfig
 from romeways.src.service.guide import GuideService
 from romeways.src.service.guide.service import guide_service_singleton_ref
 from tests.mocs.stubs.queue_connector import StubQueueConnector
@@ -109,6 +109,9 @@ async def test_start():
     with patch.object(GuideService, "start", return_value=None) as patch_start:
         with patch.object(GuideService, "end", return_value=None) as patch_end:
             with patch("asyncio.sleep", side_effect=BaseException):
-                await romeways.start()
+                # start() now logs the failure and re-raises instead of swallowing it,
+                # so the background task that runs it can surface the crash.
+                with pytest.raises(BaseException):
+                    await romeways.start()
     patch_start.assert_called_once()
     patch_end.assert_called_once()

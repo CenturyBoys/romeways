@@ -1,1 +1,1 @@
-from .model import GenericConnectorConfig
+from .model import GenericConnectorConfig as GenericConnectorConfig

@@ -1,7 +1,6 @@
 import asyncio
 import logging
 from time import time
-from typing import List
 
 from romeways.src.core.abstract.infrastructure.queue_connector import AQueueConnector
 from romeways.src.core.interfaces.service.chauffeur import IChauffeur
@@ -11,10 +10,12 @@ from romeways.src.domain.models.config.map import RegionMap
 from romeways.src.domain.models.config.queue import GenericQueueConfig
 from romeways.src.domain.models.message import Message
 
+logger = logging.getLogger("romeways")
+
 
 class ChauffeurService(IChauffeur):
     @classmethod
-    async def run(cls, region_map: RegionMap, itineraries: List[Itinerary]):
+    async def run(cls, region_map: RegionMap, itineraries: list[Itinerary]):
         chauffeurs = []
         for itinerary in itineraries:
             queue_connector = region_map.connector(
@@ -39,7 +40,7 @@ class ChauffeurService(IChauffeur):
             await_time = await_time - delta
             if await_time < 0.0:
                 queue_name: str = self._itinerary.queue_name
-                logging.warning(
+                logger.warning(
                     "The queue handler for connector %s and queue %s "
                     "are taken %s seconds and your frequency is %s",
                     queue_config.connector_name,
@@ -59,7 +60,7 @@ class ChauffeurService(IChauffeur):
             await self._itinerary.callback(message_obj)
         except ResendException as exception:
             queue_config: GenericQueueConfig = self._itinerary.config
-            logging.error(
+            logger.error(
                 "A error occurs on handler %s for the connector %s and queue %s."
                 " The follow message will be resend %s. Error %s",
                 self._itinerary.callback.__name__,
@@ -71,8 +72,8 @@ class ChauffeurService(IChauffeur):
             if message_obj.rw_resend_times < queue_config.retries:
                 await self._resend_message(message=message)
         except BaseException as exception:  # pylint: disable=W0718
-            queue_config: GenericQueueConfig = self._itinerary.config
-            logging.error(
+            queue_config = self._itinerary.config
+            logger.error(
                 "A error occurs on handler %s for the connector %s and queue %s. Error %s",
                 self._itinerary.callback.__name__,
                 queue_config.connector_name,
@@ -89,7 +90,7 @@ class ChauffeurService(IChauffeur):
     async def _watch(self):
         while True:
             await self._clock_handler()
-            messages: List[bytes] = await self._queue_connector.get_messages(
+            messages: list[bytes] = await self._queue_connector.get_messages(
                 max_chunk_size=self._itinerary.config.max_chunk_size
             )
             if self._itinerary.config.sequential is False:

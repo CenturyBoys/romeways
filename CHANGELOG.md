@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.2] - 2026-07-30
+
+### Changed
+- Logging now goes through a dedicated `logging.getLogger("romeways")` logger instead of the
+  root logger (module-level `logging.warning/error`). This lets consumers configure romeways'
+  log level and handlers independently, and prevents romeways diagnostics (queue-handler
+  warnings/errors, slow-handler notices, resend failures) from being silently dropped when
+  another library pins the root logger's level.
+- Migrated packaging from Poetry to **uv** (PEP 621 `[project]` metadata, `hatchling` build
+  backend, `uv.lock`).
+- CI reworked to use `uv`: a lint job (ruff + ruff-format + mypy) and a test matrix on Python
+  3.11/3.12/3.13/3.14 with coverage uploaded to Codecov via OIDC.
+- Publishing now triggers on `v*` tags and uses PyPI **Trusted Publishing (OIDC)** instead of
+  an API token.
+- Adopted the wider Ruff ruleset (`E,W,F,I,UP,B,SIM,C4,ASYNC,RUF`) and added a static
+  type-checking gate (`mypy`); the codebase is now ruff- and mypy-clean.
+
+### Fixed
+- `romeways.start()` no longer swallows crashes: the queue watcher now logs the failure via
+  `logger.exception(...)` and re-raises (letting a supervising task surface the crash), and
+  `asyncio.CancelledError` is handled explicitly so cooperative cancellation still ends the
+  guide cleanly.
+- **Python 3.14 support:** 3.14 changed the default multiprocessing start method on Linux
+  from `fork` to `forkserver`. `forkserver` pickles the process target, which broke the
+  spawner's local closures. The process worker now pins a `fork` context
+  (`multiprocessing.get_context("fork")`) so the child inherits parent memory — behavior is
+  unchanged from <=3.13 and the process-spawn path works again on 3.14.
+- Replaced the deprecated `asyncio.iscoroutinefunction` with `inspect.iscoroutinefunction`
+  (the asyncio alias is slated for removal in Python 3.16).
+
+### Notes
+- `romeways_extras/*` (the `romeways-memory-queue` / `romeways-kafka-queue` distributions) are
+  versioned and published independently; they are excluded from this package's lint/build.
+- Manual one-time setup required on the hosting side: create the GitHub `pypi` environment and
+  configure the PyPI Trusted Publisher for the `rome-ways` project.

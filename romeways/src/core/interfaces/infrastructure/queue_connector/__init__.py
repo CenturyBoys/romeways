@@ -1,1 +1,1 @@
-from .interface import IQueueConnector
+from .interface import IQueueConnector as IQueueConnector

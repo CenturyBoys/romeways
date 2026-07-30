@@ -1,5 +1,4 @@
-from abc import abstractmethod, ABC
-from typing import List
+from abc import ABC, abstractmethod
 
 from romeways.src.core.abstract.infrastructure.queue_connector import AQueueConnector
 from romeways.src.domain.models.config.itinerary import Itinerary
@@ -12,5 +11,5 @@ class IChauffeur(ABC):
 
     @classmethod
     @abstractmethod
-    async def run(cls, region_map: RegionMap, itineraries: List[Itinerary]):
+    async def run(cls, region_map: RegionMap, itineraries: list[Itinerary]):
         pass

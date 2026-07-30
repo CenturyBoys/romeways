@@ -1,5 +1,5 @@
 import asyncio
-from typing import Callable, Type
+from collections.abc import Callable
 
 import meeseeks
 
@@ -11,7 +11,6 @@ from romeways.src.domain.models.config.map import RegionMap
 from romeways.src.domain.models.config.queue import GenericQueueConfig
 from romeways.src.infrastructure.spawner import Spawner
 from romeways.src.service.chauffeur import ChauffeurService
-
 
 guide_service_singleton_ref = meeseeks.OnlyOne()
 
@@ -37,7 +36,7 @@ class GuideService(IGuide):
 
     def register_connector(
         self,
-        connector: Type[AQueueConnector],
+        connector: type[AQueueConnector],
         config: GenericConnectorConfig,
         spawn_process: bool,
     ):

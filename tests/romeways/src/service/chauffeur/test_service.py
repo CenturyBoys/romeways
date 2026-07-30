@@ -1,7 +1,7 @@
-from datetime import datetime, timedelta
-from unittest.mock import patch, call
-
 import asyncio
+from datetime import datetime, timedelta
+from unittest.mock import call, patch
+
 import freezegun
 import pytest
 
@@ -10,7 +10,6 @@ from romeways.src.domain.exceptions import ResendException
 from romeways.src.domain.models.config.itinerary import Itinerary
 from romeways.src.domain.models.config.map import RegionMap
 from romeways.src.service.chauffeur import ChauffeurService
-
 from tests.mocs.stubs.queue_connector import StubQueueConnector
 
 
@@ -41,7 +40,10 @@ async def test_clock_handler():
         pass
 
     with patch("asyncio.sleep", return_value=None) as patched_asyncio_sleep:
-        with patch("logging.warning", return_value=None) as patched_logging_warning:
+        with patch(
+            "romeways.src.service.chauffeur.service.logger.warning",
+            return_value=None,
+        ) as patched_logging_warning:
             with freezegun.freeze_time("2012-01-14T00:00:00.000"):
                 chauffeur_service = get_chauffeur_service(callback)
                 await chauffeur_service._clock_handler()
@@ -62,7 +64,10 @@ async def test_resolve_message_exception():
 
     chauffeur_service = get_chauffeur_service(callback)
 
-    with patch("logging.error", return_value=None) as patched_logging_error:
+    with patch(
+        "romeways.src.service.chauffeur.service.logger.error",
+        return_value=None,
+    ) as patched_logging_error:
         await chauffeur_service._resolve_message(message=b"10")
 
     patched_logging_error.assert_called_once()
@@ -75,7 +80,10 @@ async def test_resolve_message_resend_exception():
 
     chauffeur_service = get_chauffeur_service(callback)
 
-    with patch("logging.error", return_value=None) as patched_logging_error:
+    with patch(
+        "romeways.src.service.chauffeur.service.logger.error",
+        return_value=None,
+    ) as patched_logging_error:
         with patch.object(
             ChauffeurService, "_resend_message", return_value=None
         ) as patched_resend_message:

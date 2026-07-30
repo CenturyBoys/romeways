@@ -1,1 +1,1 @@
-from .abstract import AQueueConnector
+from .abstract import AQueueConnector as AQueueConnector

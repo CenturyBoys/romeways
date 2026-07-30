@@ -1,6 +1,7 @@
 import asyncio
-from multiprocessing import Process
-from typing import List, Callable
+import multiprocessing
+from collections.abc import Callable
+from multiprocessing.process import BaseProcess
 
 from romeways.src.core.interfaces.infrastructure.spawner.interface import ISpawner
 from romeways.src.domain.models.config.itinerary import Itinerary
@@ -8,11 +9,11 @@ from romeways.src.domain.models.config.map import RegionMap
 
 
 class Spawner(ISpawner):
-    def __init__(self, region_map: RegionMap, itineraries: List[Itinerary]):
+    def __init__(self, region_map: RegionMap, itineraries: list[Itinerary]):
         self._region_map = region_map
         self._itineraries = itineraries
-        self._processes = []
-        self._tasks = []
+        self._processes: list[BaseProcess] = []
+        self._tasks: list[asyncio.Task] = []
 
     async def start(self, callback_to_spawn: Callable):
         if self._region_map.spawn_process:
@@ -37,7 +38,7 @@ class Spawner(ISpawner):
     async def _async_worker(
         self,
         region_map: RegionMap,
-        itineraries: List[Itinerary],
+        itineraries: list[Itinerary],
         callback_to_spawn: Callable,
     ):
         task = asyncio.create_task(
@@ -48,7 +49,7 @@ class Spawner(ISpawner):
     async def _process_worker(
         self,
         region_map: RegionMap,
-        itineraries: List[Itinerary],
+        itineraries: list[Itinerary],
         callback_to_spawn: Callable,
     ):
         def process_wrapper(_region_map, _itineraries):
@@ -56,6 +57,14 @@ class Spawner(ISpawner):
                 callback_to_spawn(region_map=_region_map, itineraries=_itineraries)
             )
 
-        process = Process(target=process_wrapper, args=(region_map, itineraries))
+        # Python 3.14 changed the default multiprocessing start method on Linux from
+        # "fork" to "forkserver". forkserver pickles the target, which breaks the local
+        # closures (process_wrapper / callback_to_spawn) used here. Pin a "fork" context so
+        # the child inherits the parent's memory (behavior unchanged from <=3.13) and the
+        # process worker keeps working on 3.14.
+        context = multiprocessing.get_context("fork")
+        process = context.Process(
+            target=process_wrapper, args=(region_map, itineraries)
+        )
         process.start()
         self._processes.append(process)

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Type
 
 from romeways.src.core.abstract.infrastructure.queue_connector import AQueueConnector
 from romeways.src.domain.models.config.connector import GenericConnectorConfig
@@ -9,4 +8,4 @@ from romeways.src.domain.models.config.connector import GenericConnectorConfig
 class RegionMap:
     spawn_process: bool
     config: GenericConnectorConfig
-    connector: Type[AQueueConnector]
+    connector: type[AQueueConnector]

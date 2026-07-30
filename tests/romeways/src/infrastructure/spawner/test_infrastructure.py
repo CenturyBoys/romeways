@@ -3,7 +3,7 @@ from asyncio import CancelledError
 
 import pytest
 
-from romeways import AQueueConnector, GenericConnectorConfig
+from romeways import GenericConnectorConfig
 from romeways.src.domain.models.config.map import RegionMap
 from romeways.src.infrastructure.spawner import Spawner
 from tests.mocs.stubs.queue_connector import StubQueueConnector

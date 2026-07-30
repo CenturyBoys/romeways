@@ -1,5 +1,5 @@
-from abc import abstractmethod, ABC
-from typing import Callable, Type
+from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 from romeways.src.core.abstract.infrastructure.queue_connector import AQueueConnector
 from romeways.src.domain.models.config.connector import GenericConnectorConfig
@@ -16,7 +16,7 @@ class IGuide(ABC):
     @abstractmethod
     def register_connector(
         self,
-        connector: Type[AQueueConnector],
+        connector: type[AQueueConnector],
         config: GenericConnectorConfig,
         spawn_process: bool,
     ):

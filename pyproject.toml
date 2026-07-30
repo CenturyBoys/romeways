@@ -1,40 +1,79 @@
-[tool.poetry]
+[project]
 name = "rome-ways"
-version = "0.2.1"
+version = "0.2.2"
 description = "A queue framework"
-authors = ["Marco Sievers de Almeida Ximit Gaia <im.ximit@gmail.com>"]
-license = "Apache License 2.0"
+authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
+requires-python = ">=3.11,<4"
 readme = "README.md"
-packages = [
-    {include = "romeways"},
+license = "Apache-2.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "meeseeks-singleton>=0.4.2,<0.5",
 ]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-meeseeks-singleton = "^0.4.2"
-romeways_memory_queue = { version = "^0.2.0", optional = true}
-romeways_kafka_queue = { version = "^0.1.0", optional = true}
+[project.optional-dependencies]
+memory = ["romeways-memory-queue>=0.2.0,<0.3"]
+kafka = ["romeways-kafka-queue>=0.1.0,<0.2"]
 
-[tool.poetry.extras]
-memory = ["romeways_memory_queue"]
-kafka = ["romeways_kafka_queue"]
-
-[tool.poetry.urls]
+[project.urls]
 homepage = "https://github.com/CenturyBoys/romeways"
 repository = "https://github.com/CenturyBoys/romeways"
 documentation = "https://github.com/CenturyBoys/romeways"
 
-[tool.poetry.group.dev.dependencies]
-freezegun = "^1.2.2"
-pytest-asyncio = "^0.21.0"
-pytest-cov = "^4.0.0"
-pylint = "^2.17.4"
-mutatest = "^3.1.0"
-ruff = "^0.7.0"
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+    "freezegun>=1.2.2",
+    "ruff>=0.8.0,<0.9",
+    "mypy>=1.11",
+    "pre-commit>=3.5.0,<4",
+]
 
-pre-commit = "^3.5.0"
+[tool.uv]
+default-groups = "all"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+# romeways_extras/* are separate, independently-versioned distributions
+# (installed from PyPI); they are not part of the rome-ways wheel.
+extend-exclude = ["romeways_extras"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, UP pyupgrade, B bugbear,
+# SIM simplify, C4 comprehensions, ASYNC (crítico p/ código asyncio), RUF ruff-specific
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "ASYNC", "RUF"]
+ignore = ["E501"]  # comprimento de linha tratado pelo formatter
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B", "SIM", "ARG", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true  # meeseeks / extras não têm stubs
+warn_return_any = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --cov=romeways --cov-report=term-missing --cov-report=xml"
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.hatch.build.targets.sdist]
+include = ["romeways"]
+
+[tool.hatch.build.targets.wheel]
+include = ["romeways"]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
-
+requires = ["hatchling"]
+build-backend = "hatchling.build"

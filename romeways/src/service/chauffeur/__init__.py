@@ -1,1 +1,1 @@
-from .service import ChauffeurService
+from .service import ChauffeurService as ChauffeurService

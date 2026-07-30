@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from romeways import GenericQueueConfig, GenericConnectorConfig
+from romeways import GenericConnectorConfig, GenericQueueConfig
 from romeways.src.domain.models.config.itinerary import Itinerary
 from romeways.src.domain.models.config.map import RegionMap
 from romeways.src.infrastructure.spawner import Spawner

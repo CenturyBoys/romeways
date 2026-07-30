@@ -1,1 +1,1 @@
-from .model import Itinerary
+from .model import Itinerary as Itinerary

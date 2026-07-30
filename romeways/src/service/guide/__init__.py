@@ -1,1 +1,1 @@
-from .service import GuideService
+from .service import GuideService as GuideService

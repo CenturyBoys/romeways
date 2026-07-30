@@ -1,35 +1,35 @@
-from .src.romeways import (
-    queue_consumer,
-    connector_register,
-    start,
-    GenericConnectorConfig,
-    GenericQueueConfig,
-    AQueueConnector,
-)
 from .src.domain.exceptions.exception import ResendException
 from .src.domain.models.message import Message
+from .src.romeways import (
+    AQueueConnector,
+    GenericConnectorConfig,
+    GenericQueueConfig,
+    connector_register,
+    queue_consumer,
+    start,
+)
 
 __all__ = [
-    "queue_consumer",
-    "connector_register",
-    "start",
+    "AQueueConnector",
     "GenericConnectorConfig",
     "GenericQueueConfig",
-    "AQueueConnector",
-    "ResendException",
     "Message",
+    "ResendException",
+    "connector_register",
+    "queue_consumer",
+    "start",
 ]
 
 # Memory queue extra
 try:
     from romeways_memory_queue import (
         MemoryConnectorConfig,
-        MemoryQueueConnector,
         MemoryQueueConfig,
+        MemoryQueueConnector,
     )
 
-    __all__ += ("MemoryConnectorConfig", "MemoryQueueConnector", "MemoryQueueConfig")
-except ImportError as error:  # pragma: no cover
+    __all__ += ("MemoryConnectorConfig", "MemoryQueueConfig", "MemoryQueueConnector")
+except ImportError:  # pragma: no cover
     pass
 
 
@@ -37,10 +37,10 @@ except ImportError as error:  # pragma: no cover
 try:
     from romeways_kafka_queue import (
         KafkaConnectorConfig,
-        KafkaQueueConnector,
         KafkaQueueConfig,
+        KafkaQueueConnector,
     )
 
-    __all__ += ("KafkaConnectorConfig", "KafkaQueueConnector", "KafkaQueueConfig")
-except ImportError as error:  # pragma: no cover
+    __all__ += ("KafkaConnectorConfig", "KafkaQueueConfig", "KafkaQueueConnector")
+except ImportError:  # pragma: no cover
     pass

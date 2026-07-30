@@ -1,1 +1,1 @@
-from .model import RegionMap
+from .model import RegionMap as RegionMap
