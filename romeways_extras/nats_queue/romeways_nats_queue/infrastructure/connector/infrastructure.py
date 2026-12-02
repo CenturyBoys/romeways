@@ -32,6 +32,11 @@ class NatsQueueConnector(AQueueConnector):
         try:
             await self._js.stream_info(self._config.stream)
         except NotFoundError:
+            logger.warning(
+                "JetStream stream %r not found; creating it for subject %r",
+                self._config.stream,
+                self._config.subject,
+            )
             await self._js.add_stream(
                 name=self._config.stream, subjects=[self._config.subject]
             )

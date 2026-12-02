@@ -74,9 +74,10 @@ class ChauffeurService(IChauffeur):
             await self._itinerary.callback(message_obj)
         except ResendException as exception:
             queue_config: GenericQueueConfig = self._itinerary.config
-            logger.error(
-                "A error occurs on handler %s for the connector %s and queue %s."
-                " The follow message will be resend %s. Error %s",
+            # WARNING, not ERROR: resending is the designed recovery path, not a failure.
+            logger.warning(
+                "Handler %s for connector %s and queue %s requested a resend."
+                " The message will be resent %s. Reason %s",
                 self._itinerary.callback.__name__,
                 queue_config.connector_name,
                 self._itinerary.queue_name,
