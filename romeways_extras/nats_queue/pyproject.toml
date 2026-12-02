@@ -1,18 +1,32 @@
-[tool.poetry]
-name = "romeways_nats_queue"
+[project]
+name = "romeways-nats-queue"
 version = "0.1.0"
-description = "NATS JetStream connector for romeways"
-authors = ["Marco Sievers de Almeida Ximit Gaia <im.ximit@gmail.com>"]
+description = "NATS JetStream queue connector for romeways"
+authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
+requires-python = ">=3.11,<4"
 readme = "README.md"
-packages = [
-    {include = "romeways_nats_queue"}
+license = "Apache-2.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
+# `rome-ways` is intentionally NOT declared (installed via `rome-ways[nats]`,
+# so the core is always present) to avoid a circular dependency.
+dependencies = ["nats-py>=2.6,<3"]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-nats-py = "^2.6"
-
+[project.urls]
+homepage = "https://github.com/CenturyBoys/romeways"
+repository = "https://github.com/CenturyBoys/romeways"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["romeways_nats_queue"]
+
+[tool.hatch.build.targets.sdist]
+include = ["romeways_nats_queue"]

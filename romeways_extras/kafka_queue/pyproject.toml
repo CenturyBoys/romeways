@@ -1,18 +1,32 @@
-[tool.poetry]
-name = "romeways_kafka_queue"
+[project]
+name = "romeways-kafka-queue"
 version = "0.1.0"
-description = ""
-authors = ["Marco Sievers de Almeida Ximit Gaia <im.ximit@gmail.com>"]
+description = "Apache Kafka queue connector for romeways"
+authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
+requires-python = ">=3.11,<4"
 readme = "README.md"
-packages = [
-    {include = "romeways_kafka_queue"}
+license = "Apache-2.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
+# `rome-ways` is intentionally NOT declared (installed via `rome-ways[kafka]`,
+# so the core is always present) to avoid a circular dependency.
+dependencies = ["aiokafka>=0.8.1,<0.9"]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-aiokafka = "^0.8.1"
-
+[project.urls]
+homepage = "https://github.com/CenturyBoys/romeways"
+repository = "https://github.com/CenturyBoys/romeways"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["romeways_kafka_queue"]
+
+[tool.hatch.build.targets.sdist]
+include = ["romeways_kafka_queue"]

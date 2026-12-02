@@ -1,17 +1,33 @@
-[tool.poetry]
-name = "romeways_memory_queue"
+[project]
+name = "romeways-memory-queue"
 version = "0.3.0"
-description = ""
-authors = ["Marco Sievers de Almeida Ximit Gaia <im.ximit@gmail.com>"]
+description = "In-memory queue connectors for romeways"
+authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
+requires-python = ">=3.11,<4"
 readme = "README.md"
-packages = [
-    {include = "romeways_memory_queue"}
+license = "Apache-2.0"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
+# No runtime deps: uses only the stdlib. `rome-ways` is intentionally NOT declared
+# to avoid a circular dependency — this package is installed via `rome-ways[memory]`,
+# so the core is always present.
+dependencies = []
 
-[tool.poetry.dependencies]
-python = "^3.11"
-
+[project.urls]
+homepage = "https://github.com/CenturyBoys/romeways"
+repository = "https://github.com/CenturyBoys/romeways"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["romeways_memory_queue"]
+
+[tool.hatch.build.targets.sdist]
+include = ["romeways_memory_queue"]

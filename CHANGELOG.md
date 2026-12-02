@@ -28,6 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `NatsQueueConfig` / `NatsConnectorConfig` over **NATS JetStream** (durable pull consumer,
   at-least-once). Optionally re-exported from `romeways`. Not yet published to PyPI; install
   from source for now.
+- Per-extra **publish workflows** (`publish-memory.yml`, `publish-kafka.yml`,
+  `publish-nats.yml`) that build with uv and publish to PyPI via Trusted Publishing (OIDC),
+  each triggered by its own prefixed tag (`memory-v*`, `kafka-v*`, `nats-v*`) so the extras
+  release independently of the core's `v*`.
+
+### Changed (extras)
+- Modernized all three extras from Poetry to **PEP 621 + hatchling** (matching the core), with
+  consistent metadata and `packages = [...]` so wheels no longer ship `tests/`. No runtime
+  dependency on `rome-ways` is declared (it is always present via `rome-ways[<extra>]`), which
+  avoids a circular dependency.
 
 ### Performance
 - Review (via the new `loadtest` harness) identified the per-message ceiling as

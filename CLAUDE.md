@@ -49,9 +49,29 @@ Python **3.11 / 3.12 / 3.13 / 3.14** with coverage uploaded to Codecov via OIDC 
 Publishing (`.github/workflows/publish.yml`) fires on `v*` tags and uses PyPI **Trusted
 Publishing (OIDC)** — no API token. `pytest-asyncio` runs async tests in `strict` mode.
 
-The `romeways_extras/*` directories (`romeways-memory-queue` / `romeways-kafka-queue`) are
-**separate distributions**, versioned and published independently; they are excluded from this
-package's ruff/mypy/build (`extend-exclude = ["romeways_extras"]`).
+The `romeways_extras/*` directories (`romeways-memory-queue` / `romeways-kafka-queue` /
+`romeways-nats-queue`) are **separate distributions**, versioned and published independently;
+they are excluded from this package's ruff/mypy/build (`extend-exclude = ["romeways_extras"]`).
+Each extra is PEP 621 + hatchling and does **not** declare a dependency on `rome-ways` (it is
+always present via `rome-ways[<extra>]`), avoiding a circular dependency.
+
+## Releasing
+
+Each package releases independently by pushing a tag; a matching workflow builds with uv and
+publishes to PyPI via **Trusted Publishing (OIDC)** — no API token. Bump the version in the
+relevant `pyproject.toml` first, then push the tag.
+
+| Package | Version in | Tag | Workflow |
+|---------|------------|-----|----------|
+| `rome-ways` (core) | `pyproject.toml` | `v<ver>` (e.g. `v0.2.3`) | `publish.yml` |
+| `romeways-memory-queue` | `romeways_extras/memory_queue/pyproject.toml` | `memory-v<ver>` | `publish-memory.yml` |
+| `romeways-kafka-queue` | `romeways_extras/kafka_queue/pyproject.toml` | `kafka-v<ver>` | `publish-kafka.yml` |
+| `romeways-nats-queue` | `romeways_extras/nats_queue/pyproject.toml` | `nats-v<ver>` | `publish-nats.yml` |
+
+One-time per package on the hosting side: configure the PyPI **Trusted Publisher** (repo +
+workflow filename + environment: `pypi` for core, `pypi-<extra>` for each extra) and create the
+matching GitHub environment. After `romeways-nats-queue` is first published, add a `nats` extra
+to the core (`nats = ["romeways-nats-queue>=0.1.0,<0.2"]`) and re-lock.
 
 ## Architecture
 
