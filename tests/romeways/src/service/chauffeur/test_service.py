@@ -95,15 +95,15 @@ async def test_resolve_message_resend_exception():
     chauffeur_service = get_chauffeur_service(callback)
 
     with patch(
-        "romeways.src.service.chauffeur.service.logger.error",
+        "romeways.src.service.chauffeur.service.logger.warning",
         return_value=None,
-    ) as patched_logging_error:
+    ) as patched_logging_warning:
         with patch.object(
             ChauffeurService, "_resend_message", return_value=None
         ) as patched_resend_message:
             await chauffeur_service._resolve_message(message=b"10")
 
-    patched_logging_error.assert_called_once()
+    patched_logging_warning.assert_called_once()
     patched_resend_message.assert_called_with(Message(payload="10", rw_resend_times=0))
 
 

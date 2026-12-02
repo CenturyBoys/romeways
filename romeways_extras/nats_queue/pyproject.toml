@@ -1,6 +1,6 @@
 [project]
 name = "romeways-nats-queue"
-version = "0.1.0"
+version = "0.1.1"
 description = "NATS JetStream queue connector for romeways"
 authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
 requires-python = ">=3.11,<4"

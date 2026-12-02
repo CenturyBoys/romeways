@@ -39,6 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dependency on `rome-ways` is declared (it is always present via `rome-ways[<extra>]`), which
   avoids a circular dependency.
 
+### Logging
+- `ResendException` is now logged at **WARNING** instead of ERROR (resending is the designed
+  recovery path, not a failure), with a clearer message. The generic handler-failure path
+  (message dropped) stays at ERROR.
+- `romeways-nats-queue` **0.1.1**: the connector now logs (WARNING) when it auto-creates a
+  missing JetStream stream, instead of leaving an unused logger / failing silently.
+
 ### Performance
 - Review (via the new `loadtest` harness) identified the per-message ceiling as
   `multiprocessing.Queue` pickling/IPC; see the new `LocalMemoryQueueConnector` above.
