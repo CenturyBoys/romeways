@@ -1,5 +1,4 @@
 from multiprocessing import Queue
-from typing import List
 
 from romeways import AQueueConnector
 
@@ -8,7 +7,7 @@ class MemoryQueueConnector(AQueueConnector):
     async def on_start(self):
         pass
 
-    async def get_messages(self, max_chunk_size: int) -> List[bytes]:
+    async def get_messages(self, max_chunk_size: int) -> list[bytes]:
         queue: Queue = self._config.queue
         buffer = []
         for _ in range(abs(max_chunk_size)):

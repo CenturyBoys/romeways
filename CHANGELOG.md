@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests, isolating shared state.
 - Property-based tests (Hypothesis) for `Message` round-tripping and resend-counter behaviour;
   added `hypothesis` to the dev dependency group.
+- `loadtest/` harness (`throughput`, `resend`, `soak`, `smoke` scenarios) driving a real
+  in-process consumer over the `memory` extra, plus a non-blocking `loadtest-smoke` CI job.
 
 ### Changed
 - Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
@@ -23,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Versioning & support" section. Install instructions now use `uv`.
 - mypy now runs with `check_untyped_defs = true`.
 - The Kafka extra connector logs through the named `logging.getLogger("romeways")` logger
-  (instead of the root logger) and uses the `list[...]` builtin generic.
+  (instead of the root logger); the Kafka and memory extra connectors use the `list[...]`
+  builtin generic instead of `typing.List`.
+- Added a ruff `per-file-ignores` entry for `loadtest/*`.
 
 ### Fixed
 - `README.md` now documents the `retries` field of `GenericQueueConfig` (previously missing),
@@ -47,6 +51,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No dead-letter queue: once a message reaches `retries`, it is dropped (logged, not requeued).
 - Handler exceptions other than `ResendException` are logged and the message is dropped.
 - No built-in metrics/observability endpoints.
+
+### Notes
+- Mutation testing (`mutatest`, as used by `witch-doctor`) was evaluated but **not adopted**:
+  `mutatest` 3.1.0 is incompatible with the modern `coverage`/`pytest-cov` stack on Python
+  3.11–3.14 (its baseline trial fails with `ModuleNotFoundError: coverage.exceptions`).
 
 ## [0.2.2] - 2026-07-30
 
