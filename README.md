@@ -39,10 +39,15 @@ pip install 'rome-ways[memory]'
 
 Available extras:
 
-| Queue Type              | Install extra | Details                                            |
-|-------------------------|---------------|----------------------------------------------------|
-| `multiprocessing.Queue` | `memory`      | [here](romeways_extras/memory_queue/README.md)     |
-| Apache Kafka            | `kafka`       | [here](romeways_extras/kafka_queue/README.md)      |
+| Queue Type                   | Install extra | Details                                            |
+|------------------------------|---------------|----------------------------------------------------|
+| `multiprocessing.Queue`      | `memory`      | [here](romeways_extras/memory_queue/README.md)     |
+| `queue.SimpleQueue` (fast, in-process) | `memory` (≥0.3.0) | [here](romeways_extras/memory_queue/README.md#local-in-process-connector--fast-path) |
+| Apache Kafka                 | `kafka`       | [here](romeways_extras/kafka_queue/README.md)      |
+| NATS JetStream               | `nats`\*      | [here](romeways_extras/nats_queue/README.md)       |
+
+\* The `nats` extra (`romeways-nats-queue`) is new and not yet published to PyPI; install it
+from the `romeways_extras/nats_queue` source for now.
 
 ## 🔑 Core concepts
 

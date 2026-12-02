@@ -56,3 +56,16 @@ try:
     __all__ += ("KafkaConnectorConfig", "KafkaQueueConfig", "KafkaQueueConnector")
 except ImportError:  # pragma: no cover
     pass
+
+
+# NATS JetStream queue extra
+try:
+    from romeways_nats_queue import (
+        NatsConnectorConfig,
+        NatsQueueConfig,
+        NatsQueueConnector,
+    )
+
+    __all__ += ("NatsConnectorConfig", "NatsQueueConfig", "NatsQueueConnector")
+except ImportError:  # pragma: no cover
+    pass

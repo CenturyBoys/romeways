@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Avoids `multiprocessing.Queue`'s pickling/IPC overhead — measured ~4× the throughput of
   `MemoryQueueConnector` on a pre-filled drain (~2.6k → ~11k msg/s locally). Re-exported from
   `romeways` when the extra is installed; the `memory` extra now allows `>=0.2.0,<0.4`.
+- **New `romeways-nats-queue` extra** (`romeways_extras/nats_queue/`): `NatsQueueConnector` /
+  `NatsQueueConfig` / `NatsConnectorConfig` over **NATS JetStream** (durable pull consumer,
+  at-least-once). Optionally re-exported from `romeways`. Not yet published to PyPI; install
+  from source for now.
 
 ### Performance
 - Review (via the new `loadtest` harness) identified the per-message ceiling as
