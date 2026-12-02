@@ -1,1 +1,1 @@
-from .infrastructure import MemoryQueueConnector
+from .infrastructure import LocalMemoryQueueConnector, MemoryQueueConnector

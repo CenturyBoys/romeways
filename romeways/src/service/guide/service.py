@@ -49,7 +49,7 @@ class GuideService(IGuide):
     async def start(self):
         self._spawners = [
             Spawner(
-                region_map=self._region_maps.get(connector_name),
+                region_map=self._region_maps[connector_name],
                 itineraries=self._itineraries.get(connector_name, []),
             )
             for connector_name in self._region_maps

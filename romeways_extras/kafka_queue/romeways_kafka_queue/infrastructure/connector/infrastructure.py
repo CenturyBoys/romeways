@@ -1,13 +1,13 @@
 import logging
-from typing import List
 
-from aiokafka import AIOKafkaConsumer, ConsumerRecord, AIOKafkaProducer
+from aiokafka import AIOKafkaConsumer, AIOKafkaProducer, ConsumerRecord
 from kafka import TopicPartition
 
 from romeways import AQueueConnector
-
 from romeways_kafka_queue import KafkaQueueConfig
 from romeways_kafka_queue.config import KafkaConnectorConfig
+
+logger = logging.getLogger("romeways")
 
 
 class KafkaQueueConnector(AQueueConnector):
@@ -29,7 +29,7 @@ class KafkaQueueConnector(AQueueConnector):
         await self._producer.start()
         await self._consumer.start()
 
-    async def get_messages(self, max_chunk_size: int) -> List[bytes]:
+    async def get_messages(self, max_chunk_size: int) -> list[bytes]:
         data: dict[TopicPartition, list[ConsumerRecord]] = await self._consumer.getmany(
             max_records=abs(max_chunk_size)
         )
@@ -37,7 +37,7 @@ class KafkaQueueConnector(AQueueConnector):
         for messages in data.values():
             for msg in messages:
                 if msg.value is None:
-                    logging.warning(
+                    logger.warning(
                         "Message from topic '%s' with partition '%s', offset '%d', "
                         "key '%s' and timestamp '%d' without payload. Discard message.",
                         msg.topic,

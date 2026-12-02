@@ -6,6 +6,13 @@ from romeways.src.domain.models.config.queue import GenericQueueConfig
 
 
 class AQueueConnector(IQueueConnector):
+    """Base class a queue backend implements to plug into romeways.
+
+    A connector is instantiated per registered queue with the connector-level
+    ``connector_config`` and the queue-level ``config``. Subclasses must implement the
+    three async methods below; romeways drives them from the polling loop.
+    """
+
     def __init__(
         self,
         connector_config: GenericConnectorConfig,
@@ -16,12 +23,12 @@ class AQueueConnector(IQueueConnector):
 
     @abstractmethod
     async def on_start(self):
-        pass
+        """Open connections / resources. Called once before the first poll."""
 
     @abstractmethod
     async def get_messages(self, max_chunk_size: int) -> list[bytes]:
-        pass
+        """Return up to ``max_chunk_size`` raw messages from the queue (may be empty)."""
 
     @abstractmethod
     async def send_messages(self, message: bytes):
-        pass
+        """Publish a raw message back to the queue (used by the resend path)."""

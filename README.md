@@ -1,40 +1,70 @@
 # Romeways
 
 <img src="./docs/images/banner.png" width="200"/>
+
 by: CenturyBoys
 
-This project has as goal help developers to not reimplemented default queue consumer behaviour.
+[![CI](https://github.com/CenturyBoys/romeways/actions/workflows/ci.yml/badge.svg)](https://github.com/CenturyBoys/romeways/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/CenturyBoys/romeways/branch/main/graph/badge.svg)](https://codecov.io/gh/CenturyBoys/romeways)
+[![PyPI version](https://img.shields.io/pypi/v/rome-ways.svg)](https://pypi.org/project/rome-ways/)
+[![Python versions](https://img.shields.io/pypi/pyversions/rome-ways.svg)](https://pypi.org/project/rome-ways/)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-# Basics
+Romeways helps developers avoid re-implementing default queue-consumer behaviour. You declare
+an async handler for a queue and register a connector; romeways takes care of polling, chunking,
+concurrency, resend-on-error and process/async isolation.
 
-Romeways works with two basic concepts queue handler and queue connector. The queue connector is a queue consumer and can be spawned in a separate process or in async worker. The queue handler is the callback function that will be called for each retrieved message.
+## 🧭 Why Romeways
 
-Here you can see all implemented consumer:
+- **Write only the handler.** Decorate an async function and romeways calls it for each message.
+- **Queue-agnostic core.** Backends ship as separate extras (`memory`, `kafka`); swap them
+  without touching your handlers.
+- **Process or async isolation.** Run each connector in its own process or as an asyncio task
+  with a single flag (`spawn_process`).
+- **Built-in resend-on-error.** Raise `ResendException` and romeways requeues the message up to
+  a configurable number of `retries`.
+- **Polling you control.** Per-queue `frequency`, `max_chunk_size`, and sequential vs.
+  concurrent dispatch.
 
-| Queue Type            | Install using extra | description                                    |
-|-----------------------|---------------------|------------------------------------------------|
-| multiprocessing.Queue | memory              | [here](romeways_extras/memory_queue/README.md) |
-| Apache Kafka          | kafka               | [here](romeways_extras/kafka_queue/README.md)  |
+> **Pre-1.0:** the public API may still change between minor versions. See
+> [Versioning & support](#-versioning--support).
 
-How to install extra packages?
+## 📦 Install
 
 ```shell
-poetry add romeways -E memory
-OR
-pip install 'romeways[memory]'
+uv add rome-ways --extra memory
+# or
+pip install 'rome-ways[memory]'
 ```
 
-# Configuration
+Available extras:
 
-## Queue connector config
+| Queue Type                   | Install extra | Details                                            |
+|------------------------------|---------------|----------------------------------------------------|
+| `multiprocessing.Queue`      | `memory`      | [here](romeways_extras/memory_queue/README.md)     |
+| `queue.SimpleQueue` (fast, in-process) | `memory` (≥0.3.0) | [here](romeways_extras/memory_queue/README.md#local-in-process-connector--fast-path) |
+| Apache Kafka                 | `kafka`       | [here](romeways_extras/kafka_queue/README.md)      |
+| NATS JetStream               | `nats`\*      | [here](romeways_extras/nats_queue/README.md)       |
 
-The queue connector config is all configurations that you need to be able to retrieve messages from the queue.
+\* The `nats` extra (`romeways-nats-queue`) is new and not yet published to PyPI; install it
+from the `romeways_extras/nats_queue` source for now.
 
-Bellow are the `romeways.GenericConnectorConfig` implementation. This class can be inheritance to allow extra configurations.
+## 🔑 Core concepts
 
-#### Params:
+Romeways works with two basic concepts: the **queue connector** and the **queue handler**.
+The connector is the consumer that reads from a queue and can be spawned in a separate process
+or as an async worker. The handler is the async callback invoked for each retrieved message.
 
-- `connector_name: str` For what connector this queue must be delivered
+## ⚙️ Configuration
+
+### Queue connector config
+
+Everything the connector needs to read from the queue. Inherit `romeways.GenericConnectorConfig`
+to add connector-specific fields.
+
+| Field            | Type  | Description                               |
+|------------------|-------|-------------------------------------------|
+| `connector_name` | `str` | Which connector this queue is bound to    |
 
 ```python
 from dataclasses import dataclass
@@ -42,25 +72,21 @@ from dataclasses import dataclass
 
 @dataclass(slots=True, frozen=True)
 class GenericConnectorConfig:
-    """
-    connector_name: str Connector name
-    """
     connector_name: str
-
 ```
 
-## Queue handler config
+### Queue handler config
 
-When you register a queue consumer you are setting configs and a callback handler for each message that this queue receives.
+Configs plus the callback registered for a queue. Inherit `romeways.GenericQueueConfig` to add
+queue-specific fields.
 
-Bellow are the `romeways.GenericQueueConfig` implementation. This class can be inheritance to allow extra configurations.
-
-#### Params:
-
-- `connector_name: str` For what connector this queue must be delivered
-- `frequency: float` Time in seconds for retrieve messages from queue
-- `max_chunk_size: int` Max quantity for messages that one retrieve will get
-- `sequential: bool` If the handler call must be sequential or in asyncio.gather
+| Field            | Type    | Description                                                        |
+|------------------|---------|-------------------------------------------------------------------|
+| `connector_name` | `str`   | Which connector this queue is bound to                            |
+| `frequency`      | `float` | Seconds between polls of the queue                                |
+| `max_chunk_size` | `int`   | Max number of messages retrieved per poll                         |
+| `sequential`     | `bool`  | If `True`, handlers run one-by-one; if `False`, via `asyncio.gather` |
+| `retries`        | `int`   | Max resend attempts for a message (see [Resend on error](#-resend-on-error)) |
 
 ```python
 from dataclasses import dataclass
@@ -68,31 +94,54 @@ from dataclasses import dataclass
 
 @dataclass(slots=True, frozen=True)
 class GenericQueueConfig:
-    """
-    connector_name: str For what connector this queue must be delivered
-    frequency: float Time in seconds for retrieve messages from queue
-    max_chunk_size: int Max quantity for messages that one retrieve will get
-    sequential: bool If the handler call must be sequential or in asyncio.gather
-    """
     connector_name: str
     frequency: float
     max_chunk_size: int
     sequential: bool
-
+    retries: int
 ```
 
-## Resend on error
+## 📨 Message format
 
-Romeways allow you to resend the message to the queue if something in your handler do not perform correctly. For that your code need tho raise the `romeways.ResendException` exception, the message will be resent to the same queue and the `romeways.Message.rw_resend_times` parameter will be raized
+Handlers receive a `romeways.Message`:
 
+| Field             | Type  | Description                                              |
+|-------------------|-------|----------------------------------------------------------|
+| `payload`         | `str` | Message body (a JSON `payload` field, else the raw bytes)|
+| `rw_resend_times` | `int` | How many times this message has been resent              |
 
-## Spawn a process
+On the wire romeways serializes messages as JSON — `{"payload": ..., "rw_resend_times": N}`.
+Messages that are not valid romeways JSON are accepted too: their raw decoded body becomes
+`payload` with `rw_resend_times = 0`.
 
-Romeways can run each connector in a separate process or in async workers for that use the parameter `spawn_process` to configure that.
+## 🔄 Resend on error
 
-# Example
+To resend a message to the same queue, raise `romeways.ResendException` from your handler. The
+message is requeued and its `rw_resend_times` is incremented, but **only while
+`rw_resend_times < retries`**. Any other exception raised by the handler is logged and the
+message is dropped.
 
-For this example we are using the extra package `memory`
+## 🧵 Spawn a process
+
+Each connector can run in a separate process or as an async worker. Pass `spawn_process=True`
+to `connector_register` for process isolation, or `False` to run it as an asyncio task.
+
+## 📖 API reference
+
+| Symbol                                                      | Kind      | Description                                                        |
+|-------------------------------------------------------------|-----------|-------------------------------------------------------------------|
+| `@queue_consumer(queue_name, config)`                       | decorator | Registers an async handler for a queue                            |
+| `connector_register(connector, config, spawn_process)`      | function  | Registers a connector class for a `connector_name`                |
+| `start()`                                                   | coroutine | Starts all connectors and runs until cancelled                    |
+| `GenericConnectorConfig`                                    | dataclass | Base connector config (inherit to extend)                         |
+| `GenericQueueConfig`                                        | dataclass | Base queue config (inherit to extend)                             |
+| `Message`                                                   | dataclass | The message passed to handlers                                    |
+| `ResendException`                                           | exception | Raise inside a handler to requeue the current message             |
+| `AQueueConnector`                                           | ABC       | Base class a connector backend implements                         |
+
+## 🚀 Example
+
+For this example we use the `memory` extra:
 
 ```python
 from multiprocessing import Queue
@@ -104,14 +153,20 @@ queue = Queue()
 
 # Create a queue config
 config_q = romeways.MemoryQueueConfig(
-    connector_name="memory-dev1", 
-    queue=queue
+    connector_name="memory-dev1",
+    frequency=1.0,
+    max_chunk_size=100,
+    sequential=False,
+    retries=3,
+    queue=queue,
 )
+
 
 # Register a controller/consumer for the queue name
 @romeways.queue_consumer(queue_name="queue.payment.done", config=config_q)
 async def controller(message: romeways.Message):
     print(message)
+
 
 config_p = romeways.MemoryConnectorConfig(connector_name="memory-dev1")
 
@@ -120,4 +175,29 @@ romeways.connector_register(
     connector=romeways.MemoryQueueConnector, config=config_p, spawn_process=True
 )
 
+# Then, inside an event loop:
+# await romeways.start()
 ```
+
+## 🛠️ Development
+
+The project uses **uv**, **ruff**, **mypy** and **pytest**.
+
+```shell
+uv sync --all-extras --dev   # install
+uv run pytest                # tests (with coverage)
+uv run ruff check .          # lint   (--fix to autofix)
+uv run ruff format .         # format
+uv run mypy romeways/        # type check
+uv run pre-commit run --all-files
+```
+
+See [CLAUDE.md](CLAUDE.md) for the architecture overview.
+
+## 📅 Versioning & support
+
+- Follows [Semantic Versioning](https://semver.org/). While pre-1.0, minor versions may
+  introduce breaking changes; see the [CHANGELOG](CHANGELOG.md).
+- Supported Python: **3.11, 3.12, 3.13, 3.14** (all tested in CI).
+- The `romeways-memory-queue` and `romeways-kafka-queue` extras are versioned and released
+  independently from the core `rome-ways` package.

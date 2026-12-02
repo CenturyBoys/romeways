@@ -6,6 +6,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `CLAUDE.md` documenting the architecture (Guide/Chauffeur/Itinerary/RegionMap/Spawner),
+  the public API, the connector contract, the extras, and the uv/CI commands.
+- Docstrings on the public surface: `queue_consumer`, `connector_register`, `start`,
+  `AQueueConnector` (and its abstract methods), `Message` and `ResendException`.
+- `romeways/py.typed` marker (PEP 561) so consumers type-check against romeways' annotations.
+- `tests/conftest.py` with an autouse fixture that resets the `GuideService` singleton between
+  tests, isolating shared state.
+- Property-based tests (Hypothesis) for `Message` round-tripping and resend-counter behaviour;
+  added `hypothesis` to the dev dependency group.
+- `loadtest/` harness (`throughput`, `resend`, `soak`, `smoke` scenarios) driving a real
+  in-process consumer over the `memory` extra, plus a non-blocking `loadtest-smoke` CI job.
+  The harness can target either memory backend via `--backend {mp,local}`.
+- **`romeways-memory-queue` 0.3.0**: new `LocalMemoryQueueConnector` / `LocalMemoryQueueConfig`
+  backed by a thread-safe `queue.SimpleQueue` for the in-process (`spawn_process=False`) path.
+  Avoids `multiprocessing.Queue`'s pickling/IPC overhead — measured ~4× the throughput of
+  `MemoryQueueConnector` on a pre-filled drain (~2.6k → ~11k msg/s locally). Re-exported from
+  `romeways` when the extra is installed; the `memory` extra now allows `>=0.2.0,<0.4`.
+- **New `romeways-nats-queue` extra** (`romeways_extras/nats_queue/`): `NatsQueueConnector` /
+  `NatsQueueConfig` / `NatsConnectorConfig` over **NATS JetStream** (durable pull consumer,
+  at-least-once). Optionally re-exported from `romeways`. Not yet published to PyPI; install
+  from source for now.
+- Per-extra **publish workflows** (`publish-memory.yml`, `publish-kafka.yml`,
+  `publish-nats.yml`) that build with uv and publish to PyPI via Trusted Publishing (OIDC),
+  each triggered by its own prefixed tag (`memory-v*`, `kafka-v*`, `nats-v*`) so the extras
+  release independently of the core's `v*`.
+
+### Changed (extras)
+- Modernized all three extras from Poetry to **PEP 621 + hatchling** (matching the core), with
+  consistent metadata and `packages = [...]` so wheels no longer ship `tests/`. No runtime
+  dependency on `rome-ways` is declared (it is always present via `rome-ways[<extra>]`), which
+  avoids a circular dependency.
+
+### Performance
+- Review (via the new `loadtest` harness) identified the per-message ceiling as
+  `multiprocessing.Queue` pickling/IPC; see the new `LocalMemoryQueueConnector` above.
+- `MemoryQueueConnector.get_messages` now drains with `get_nowait()`/`Empty` instead of
+  `empty()` + `get_nowait()` — removes an unreliable `empty()` call and a check-then-get race
+  (worth ~+30% on the mp backend).
+- The "handler slower than frequency" warning is now throttled (at most once per 60s) instead
+  of once per poll cycle, so a persistently slow handler no longer floods the logs.
+- `ChauffeurService._resend_message` reuses the already-parsed `Message` instead of re-parsing
+  the raw bytes on the resend path.
+
+### Changed
+- Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
+  a message-format section, a public-API reference table, a Development section, and a
+  "Versioning & support" section. Install instructions now use `uv`.
+- mypy now runs with `check_untyped_defs = true`.
+- The Kafka extra connector logs through the named `logging.getLogger("romeways")` logger
+  (instead of the root logger); the Kafka and memory extra connectors use the `list[...]`
+  builtin generic instead of `typing.List`.
+- Added a ruff `per-file-ignores` entry for `loadtest/*`.
+
+### Fixed
+- `README.md` now documents the `retries` field of `GenericQueueConfig` (previously missing),
+  and the resend section explains that messages are only requeued while
+  `rw_resend_times < retries`. The extras READMEs (`memory_queue`, `kafka_queue`) and the
+  `GenericQueueConfig` docstring were updated to include `retries` too.
+- Wheel packaging no longer ships the `tests/` packages (switched the hatchling wheel target
+  from `include` to `packages = ["romeways"]`).
+- Two type issues surfaced by `check_untyped_defs`: annotated
+  `ChauffeurService._last_execution_time` as `float | None`, and index `_region_maps` by key
+  (instead of `.get()`) in `GuideService.start` so the spawner receives a non-optional
+  `RegionMap`.
+- `ChauffeurService._resolve_message` now catches `Exception` instead of `BaseException`, so
+  `asyncio.CancelledError` propagates and cooperative cancellation of a running handler works
+  (it was previously swallowed and logged as a handler error).
+- `ChauffeurService._clock_handler` uses `time.monotonic()` instead of wall-clock `time.time()`
+  for interval timing (immune to system clock adjustments).
+- `Message.from_message` no longer raises on invalid UTF-8 input: it catches `UnicodeDecodeError`
+  and decodes with `errors="replace"`, so the parser is total for any `bytes`.
+
+### Maturity
+- Tested on Python 3.11 / 3.12 / 3.13 / 3.14; ruff- and mypy-clean; ~98% line coverage.
+- Pre-1.0: the public API may still change between minor versions.
+
+### Known limitations
+- Process isolation (`spawn_process=True`) pins a `fork` multiprocessing context, so it
+  requires a platform where `fork` is available (Linux/macOS), not spawn-only platforms.
+- No dead-letter queue: once a message reaches `retries`, it is dropped (logged, not requeued).
+- Handler exceptions other than `ResendException` are logged and the message is dropped.
+- No built-in metrics/observability endpoints.
+
+### Notes
+- Mutation testing (`mutatest`, as used by `witch-doctor`) was evaluated but **not adopted**:
+  `mutatest` 3.1.0 is incompatible with the modern `coverage`/`pytest-cov` stack on Python
+  3.11–3.14 (its baseline trial fails with `ModuleNotFoundError: coverage.exceptions`).
+
 ## [0.2.2] - 2026-07-30
 
 ### Changed
