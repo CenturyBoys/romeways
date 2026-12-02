@@ -478,6 +478,15 @@ wheels = [
 ]
 
 [[package]]
+name = "nats-py"
+version = "2.17.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/81/bb848a2b1a78e65be0a1127c6b3554fb3dffd9106111a21f7a466ef032a6/nats_py-2.17.0.tar.gz", hash = "sha256:d231b0915567777e283b3553dbe6b35df450c9ffaba65c8a6ca11e6a622bcc07", size = 83960, upload-time = "2026-11-17T14:09:21.97Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b4/5a/dbc821dce27cf8f322f36fc99ad2b5c61d37f0b6a96604077aae892ccffb/nats_py-2.17.0-py3-none-any.whl", hash = "sha256:fc7d01f68957462220d6bdce310cad1707eeb5fbd369903d84217b18ea341c0e", size = 97786, upload-time = "2026-11-17T14:09:20.486Z" },
+]
+
+[[package]]
 name = "nodeenv"
 version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -685,6 +694,9 @@ kafka = [
 memory = [
     { name = "romeways-memory-queue" },
 ]
+nats = [
+    { name = "romeways-nats-queue" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -703,8 +715,9 @@ requires-dist = [
     { name = "meeseeks-singleton", specifier = ">=0.4.2,<0.5" },
     { name = "romeways-kafka-queue", marker = "extra == 'kafka'", specifier = ">=0.1.0,<0.2" },
     { name = "romeways-memory-queue", marker = "extra == 'memory'", specifier = ">=0.2.0,<0.4" },
+    { name = "romeways-nats-queue", marker = "extra == 'nats'", specifier = ">=0.1.0,<0.2" },
 ]
-provides-extras = ["memory", "kafka"]
+provides-extras = ["memory", "kafka", "nats"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -737,6 +750,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ca/39/cc3080921c5e49e8641dd4bfb1a6fe29c121c76356e4ba3a46e5a86de02d/romeways_memory_queue-0.2.0.tar.gz", hash = "sha256:757df7e2a5d088cc675ce35212a1150fd3ffe249ae6c14e14beb21265b6ba692", size = 6591, upload-time = "2023-05-17T12:49:05.96Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/13/c0/202b143fc09a3d13a022eac877156eceddf7f0736c3b603b76a55eb00cc9/romeways_memory_queue-0.2.0-py3-none-any.whl", hash = "sha256:694ef9b233150dde27f24537f4fc48e1f9b9014a75633e9e636128430eb447a8", size = 8511, upload-time = "2023-05-17T12:49:03.797Z" },
+]
+
+[[package]]
+name = "romeways-nats-queue"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "nats-py" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4a/e7/efdd12649a8432612a2fb7922e70ba94a38e0ce06db93846dfafba017e5a/romeways_nats_queue-0.1.1.tar.gz", hash = "sha256:ae357bf1b94705023aea944266c9ceab88b86efa3fde0e1405880ce4b94caff6", size = 4365, upload-time = "2026-12-02T20:01:35.835Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2e/06/b88fe5dba3ef40055855b70949f758a4126283ffffb2b8c29dfc3d257427/romeways_nats_queue-0.1.1-py3-none-any.whl", hash = "sha256:61847b5cbba95dc6786ba337588787606944ae41451f2489e67673296a6e40bd", size = 5673, upload-time = "2026-12-02T20:01:34.656Z" },
 ]
 
 [[package]]

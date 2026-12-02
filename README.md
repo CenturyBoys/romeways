@@ -46,8 +46,8 @@ Available extras:
 | Apache Kafka                 | `kafka`       | [here](romeways_extras/kafka_queue/README.md)      |
 | NATS JetStream               | `nats`\*      | [here](romeways_extras/nats_queue/README.md)       |
 
-\* The `nats` extra (`romeways-nats-queue`) is new and not yet published to PyPI; install it
-from the `romeways_extras/nats_queue` source for now.
+\* The `nats` extra (`romeways-nats-queue`) is **beta**: it is published to PyPI and importable,
+but has not yet been exercised against a live JetStream server.
 
 ## 🔑 Core concepts
 
