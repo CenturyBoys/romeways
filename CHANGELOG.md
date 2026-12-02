@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `CLAUDE.md` documenting the architecture (Guide/Chauffeur/Itinerary/RegionMap/Spawner),
+  the public API, the connector contract, the extras, and the uv/CI commands.
+
+### Changed
+- Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
+  a message-format section, a public-API reference table, a Development section, and a
+  "Versioning & support" section. Install instructions now use `uv`.
+
+### Fixed
+- `README.md` now documents the `retries` field of `GenericQueueConfig` (previously missing),
+  and the resend section explains that messages are only requeued while
+  `rw_resend_times < retries`.
+
 ## [0.2.2] - 2026-07-30
 
 ### Changed
