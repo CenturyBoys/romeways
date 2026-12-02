@@ -23,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rw_resend_times < retries`. The extras READMEs (`memory_queue`, `kafka_queue`) and the
   `GenericQueueConfig` docstring were updated to include `retries` too.
 
+### Maturity
+- Tested on Python 3.11 / 3.12 / 3.13 / 3.14; ruff- and mypy-clean; ~98% line coverage.
+- Pre-1.0: the public API may still change between minor versions.
+
+### Known limitations
+- Process isolation (`spawn_process=True`) pins a `fork` multiprocessing context, so it
+  requires a platform where `fork` is available (Linux/macOS), not spawn-only platforms.
+- No dead-letter queue: once a message reaches `retries`, it is dropped (logged, not requeued).
+- Handler exceptions other than `ResendException` are logged and the message is dropped.
+- No built-in metrics/observability endpoints.
+
 ## [0.2.2] - 2026-07-30
 
 ### Changed
