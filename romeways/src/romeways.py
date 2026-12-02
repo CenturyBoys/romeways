@@ -12,6 +12,19 @@ logger = logging.getLogger("romeways")
 
 
 def queue_consumer(queue_name: str, config: GenericQueueConfig):
+    """Register an async handler as the consumer for ``queue_name``.
+
+    Use as a decorator on a coroutine function. The handler is invoked with a
+    :class:`~romeways.Message` for each message read from the queue bound to
+    ``config.connector_name``.
+
+    :param queue_name: Logical name of the queue this handler consumes.
+    :param config: A :class:`~romeways.GenericQueueConfig` (or subclass) describing
+        polling frequency, chunk size, sequential/concurrent dispatch and retries.
+    :raises TypeError: if ``config`` is not a ``GenericQueueConfig`` or the decorated
+        target is not a coroutine function.
+    :returns: The original function, unchanged.
+    """
     if not isinstance(config, GenericQueueConfig):
         raise TypeError("The config attribute is not a subclass of GenericQueueConfig")
 
@@ -29,6 +42,19 @@ def connector_register(
     config: GenericConnectorConfig,
     spawn_process: bool,
 ):
+    """Register a connector class for a ``connector_name``.
+
+    All queues registered with the same ``config.connector_name`` are served by this
+    connector. The connector is started when :func:`start` is called.
+
+    :param connector: A concrete :class:`~romeways.AQueueConnector` subclass.
+    :param config: A :class:`~romeways.GenericConnectorConfig` (or subclass) carrying the
+        settings the connector needs to reach the queue.
+    :param spawn_process: If ``True`` the connector runs in a separate process; if
+        ``False`` it runs as an asyncio task in the current loop.
+    :raises TypeError: if ``config`` is not a ``GenericConnectorConfig`` or ``connector``
+        is not an ``AQueueConnector`` subclass.
+    """
     if not isinstance(config, GenericConnectorConfig):
         raise TypeError(
             "The config attribute is not a subclass of GenericConnectorConfig"
@@ -43,6 +69,14 @@ def connector_register(
 
 
 async def start():
+    """Start every registered connector and run until cancelled.
+
+    Spawns all registered connectors (as processes or tasks) and then idles. On
+    :class:`asyncio.CancelledError` it stops the connectors cleanly and re-raises;
+    any other failure is logged via ``logger.exception`` and re-raised so a supervising
+    task can surface the crash. Call ``connector_register`` / ``queue_consumer`` before
+    awaiting this.
+    """
     try:
         await GuideService().start()
         # Idle keep-alive: the guide runs the consumers as background tasks; this task just

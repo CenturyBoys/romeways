@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `CLAUDE.md` documenting the architecture (Guide/Chauffeur/Itinerary/RegionMap/Spawner),
   the public API, the connector contract, the extras, and the uv/CI commands.
+- Docstrings on the public surface: `queue_consumer`, `connector_register`, `start`,
+  `AQueueConnector` (and its abstract methods), `Message` and `ResendException`.
 
 ### Changed
 - Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
@@ -18,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `README.md` now documents the `retries` field of `GenericQueueConfig` (previously missing),
   and the resend section explains that messages are only requeued while
-  `rw_resend_times < retries`.
+  `rw_resend_times < retries`. The extras READMEs (`memory_queue`, `kafka_queue`) and the
+  `GenericQueueConfig` docstring were updated to include `retries` too.
 
 ## [0.2.2] - 2026-07-30
 

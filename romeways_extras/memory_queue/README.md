@@ -21,6 +21,7 @@ class MemoryQueueConfig(GenericQueueConfig):
     frequency: float
     max_chunk_size: int
     sequential: bool
+    retries: int
     queue: Queue
 ```
 ### Connector
@@ -53,6 +54,7 @@ config_q = romeways.MemoryQueueConfig(
     frequency=1,
     max_chunk_size=10,
     sequential=False,
+    retries=3,
     queue=queue
 )
 

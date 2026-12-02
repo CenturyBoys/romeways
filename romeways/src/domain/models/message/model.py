@@ -6,6 +6,13 @@ from typing import Self
 
 @dataclass(slots=True)
 class Message:
+    """A message delivered to a queue handler.
+
+    :ivar payload: Message body — the JSON ``payload`` field, or the raw decoded bytes
+        when the message is not romeways JSON.
+    :ivar rw_resend_times: How many times this message has been resent so far.
+    """
+
     payload: str
     rw_resend_times: int
 
