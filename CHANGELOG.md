@@ -11,17 +11,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the public API, the connector contract, the extras, and the uv/CI commands.
 - Docstrings on the public surface: `queue_consumer`, `connector_register`, `start`,
   `AQueueConnector` (and its abstract methods), `Message` and `ResendException`.
+- `romeways/py.typed` marker (PEP 561) so consumers type-check against romeways' annotations.
+- `tests/conftest.py` with an autouse fixture that resets the `GuideService` singleton between
+  tests, isolating shared state.
+- Property-based tests (Hypothesis) for `Message` round-tripping and resend-counter behaviour;
+  added `hypothesis` to the dev dependency group.
 
 ### Changed
 - Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
   a message-format section, a public-API reference table, a Development section, and a
   "Versioning & support" section. Install instructions now use `uv`.
+- mypy now runs with `check_untyped_defs = true`.
+- The Kafka extra connector logs through the named `logging.getLogger("romeways")` logger
+  (instead of the root logger) and uses the `list[...]` builtin generic.
 
 ### Fixed
 - `README.md` now documents the `retries` field of `GenericQueueConfig` (previously missing),
   and the resend section explains that messages are only requeued while
   `rw_resend_times < retries`. The extras READMEs (`memory_queue`, `kafka_queue`) and the
   `GenericQueueConfig` docstring were updated to include `retries` too.
+- Wheel packaging no longer ships the `tests/` packages (switched the hatchling wheel target
+  from `include` to `packages = ["romeways"]`).
+- Two type issues surfaced by `check_untyped_defs`: annotated
+  `ChauffeurService._last_execution_time` as `float | None`, and index `_region_maps` by key
+  (instead of `.get()`) in `GuideService.start` so the spawner receives a non-optional
+  `RegionMap`.
 
 ### Maturity
 - Tested on Python 3.11 / 3.12 / 3.13 / 3.14; ruff- and mypy-clean; ~98% line coverage.

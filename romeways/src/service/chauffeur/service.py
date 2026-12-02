@@ -30,7 +30,7 @@ class ChauffeurService(IChauffeur):
     def __init__(self, queue_connector: AQueueConnector, itinerary: Itinerary):
         self._queue_connector = queue_connector
         self._itinerary = itinerary
-        self._last_execution_time = None
+        self._last_execution_time: float | None = None
 
     async def _clock_handler(self):
         queue_config: GenericQueueConfig = self._itinerary.config

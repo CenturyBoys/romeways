@@ -31,6 +31,7 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
     "pytest-cov>=5.0",
+    "hypothesis>=6.100",
     "freezegun>=1.2.2",
     "ruff>=0.8.0,<0.9",
     "mypy>=1.11",
@@ -61,6 +62,7 @@ python_version = "3.11"
 ignore_missing_imports = true  # meeseeks / extras não têm stubs
 warn_return_any = true
 warn_unused_ignores = true
+check_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -72,7 +74,7 @@ asyncio_default_fixture_loop_scope = "function"
 include = ["romeways"]
 
 [tool.hatch.build.targets.wheel]
-include = ["romeways"]
+packages = ["romeways"]
 
 [build-system]
 requires = ["hatchling"]
