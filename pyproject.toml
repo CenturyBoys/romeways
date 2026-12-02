@@ -20,6 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 memory = ["romeways-memory-queue>=0.2.0,<0.4"]
 kafka = ["romeways-kafka-queue>=0.1.0,<0.2"]
+nats = ["romeways-nats-queue>=0.1.0,<0.2"]
 
 [project.urls]
 homepage = "https://github.com/CenturyBoys/romeways"
