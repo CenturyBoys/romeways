@@ -24,9 +24,9 @@ def test_raise_resend_counter_increments_only(payload, resend):
     assert bumped.rw_resend_times == resend + 1
 
 
-@given(raw=_safe_text.map(str.encode))
-def test_from_message_never_raises_on_valid_utf8(raw):
-    """Parsing any valid-UTF-8 input yields a Message without raising."""
+@given(raw=st.binary())
+def test_from_message_never_raises_on_arbitrary_bytes(raw):
+    """Parsing any bytes (even invalid UTF-8) yields a Message without raising."""
     msg = Message.from_message(raw)
     assert isinstance(msg, Message)
     assert isinstance(msg.rw_resend_times, int)

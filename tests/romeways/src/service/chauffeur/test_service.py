@@ -9,6 +9,7 @@ from romeways import GenericConnectorConfig, GenericQueueConfig
 from romeways.src.domain.exceptions import ResendException
 from romeways.src.domain.models.config.itinerary import Itinerary
 from romeways.src.domain.models.config.map import RegionMap
+from romeways.src.domain.models.message import Message
 from romeways.src.service.chauffeur import ChauffeurService
 from tests.mocs.stubs.queue_connector import StubQueueConnector
 
@@ -74,6 +75,19 @@ async def test_resolve_message_exception():
 
 
 @pytest.mark.asyncio
+async def test_resolve_message_propagates_cancelled_error():
+    async def callback(message):
+        raise asyncio.CancelledError
+
+    chauffeur_service = get_chauffeur_service(callback)
+
+    # CancelledError must NOT be swallowed by the broad handler, otherwise
+    # cooperative cancellation of a running handler would break.
+    with pytest.raises(asyncio.CancelledError):
+        await chauffeur_service._resolve_message(message=b"10")
+
+
+@pytest.mark.asyncio
 async def test_resolve_message_resend_exception():
     async def callback(message):
         raise ResendException("resend_error")
@@ -90,7 +104,7 @@ async def test_resolve_message_resend_exception():
             await chauffeur_service._resolve_message(message=b"10")
 
     patched_logging_error.assert_called_once()
-    patched_resend_message.assert_called_with(message=b"10")
+    patched_resend_message.assert_called_with(Message(payload="10", rw_resend_times=0))
 
 
 @pytest.mark.asyncio
@@ -102,7 +116,9 @@ async def test_resend_message():
     with patch.object(
         StubQueueConnector, "send_messages", return_value=None
     ) as patched_send_messages:
-        await chauffeur_service._resend_message(message=b"10")
+        await chauffeur_service._resend_message(
+            Message(payload="10", rw_resend_times=0)
+        )
 
     patched_send_messages.assert_called_with(b'{"payload": "10", "rw_resend_times": 1}')
 

@@ -25,8 +25,8 @@ class Message:
             payload = content["payload"]
             if isinstance(payload, dict):
                 payload = json.dumps(payload)
-        except (JSONDecodeError, KeyError, TypeError):
-            payload = message.decode()
+        except (JSONDecodeError, KeyError, TypeError, UnicodeDecodeError):
+            payload = message.decode(errors="replace")
 
         return cls(payload=payload, rw_resend_times=resend_times)
 

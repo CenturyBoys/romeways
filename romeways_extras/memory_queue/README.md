@@ -75,3 +75,44 @@ romeways.connector_register(
 asyncio.run(romeways.start())
 
 ```
+
+## Local (in-process) connector — fast path
+
+`LocalMemoryQueueConnector` is an in-process variant backed by a thread-safe
+`queue.SimpleQueue` instead of a `multiprocessing.Queue`. By avoiding pickling and the
+IPC machinery, it sustains **much higher throughput** (measured ~4× on a pre-filled drain).
+
+Use it with **`spawn_process=False` only** — a `SimpleQueue` cannot cross process
+boundaries. Available since `romeways-memory-queue` **0.3.0**.
+
+```python
+import asyncio
+from queue import SimpleQueue
+
+import romeways
+
+queue = SimpleQueue()
+
+config_q = romeways.LocalMemoryQueueConfig(
+    connector_name="memory-dev1",
+    frequency=0.0,
+    max_chunk_size=100,
+    sequential=False,
+    retries=3,
+    queue=queue,
+)
+
+
+@romeways.queue_consumer(queue_name="queue.payment.done", config=config_q)
+async def controller(message: romeways.Message):
+    print(message)
+
+
+config_p = romeways.MemoryConnectorConfig(connector_name="memory-dev1")
+
+romeways.connector_register(
+    connector=romeways.LocalMemoryQueueConnector, config=config_p, spawn_process=False
+)
+
+asyncio.run(romeways.start())
+```

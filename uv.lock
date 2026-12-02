@@ -702,7 +702,7 @@ dev = [
 requires-dist = [
     { name = "meeseeks-singleton", specifier = ">=0.4.2,<0.5" },
     { name = "romeways-kafka-queue", marker = "extra == 'kafka'", specifier = ">=0.1.0,<0.2" },
-    { name = "romeways-memory-queue", marker = "extra == 'memory'", specifier = ">=0.2.0,<0.3" },
+    { name = "romeways-memory-queue", marker = "extra == 'memory'", specifier = ">=0.2.0,<0.4" },
 ]
 provides-extras = ["memory", "kafka"]
 

@@ -1,1 +1,1 @@
-from .connector import MemoryQueueConnector
+from .connector import LocalMemoryQueueConnector, MemoryQueueConnector

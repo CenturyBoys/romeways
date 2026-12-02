@@ -23,6 +23,7 @@ import logging
 import sys
 import time
 from multiprocessing import Queue
+from queue import SimpleQueue
 
 from romeways_memory_queue import (
     MemoryConnectorConfig,
@@ -32,6 +33,11 @@ from romeways_memory_queue import (
 
 import romeways
 from romeways.src.service.guide.service import guide_service_singleton_ref
+
+# Which memory backend to drive: "mp" (multiprocessing.Queue, cross-process) or
+# "local" (queue.SimpleQueue, in-process, fast — needs romeways-memory-queue >= 0.3.0).
+# Set from --backend in main().
+_BACKEND = {"name": "mp"}
 
 
 def pct(values: list[float], p: float) -> float:
@@ -60,18 +66,34 @@ def _reset() -> None:
     guide_service_singleton_ref.clean_references()
 
 
-def _register(queue: Queue, handler, *, chunk: int, retries: int) -> None:
-    config_q = MemoryQueueConfig(
-        connector_name="loadtest",
-        frequency=0.0,
-        max_chunk_size=chunk,
-        sequential=False,
-        retries=retries,
-        queue=queue,
-    )
+def _new_queue():
+    return Queue() if _BACKEND["name"] == "mp" else SimpleQueue()
+
+
+def _register(queue, handler, *, chunk: int, retries: int) -> None:
+    common = {
+        "connector_name": "loadtest",
+        "frequency": 0.0,
+        "max_chunk_size": chunk,
+        "sequential": False,
+        "retries": retries,
+        "queue": queue,
+    }
+    if _BACKEND["name"] == "mp":
+        config_q = MemoryQueueConfig(**common)
+        connector = MemoryQueueConnector
+    else:
+        # Lazy import: the local connector only exists in romeways-memory-queue >= 0.3.0.
+        from romeways_memory_queue import (
+            LocalMemoryQueueConfig,
+            LocalMemoryQueueConnector,
+        )
+
+        config_q = LocalMemoryQueueConfig(**common)
+        connector = LocalMemoryQueueConnector
     romeways.queue_consumer(queue_name="loadtest.queue", config=config_q)(handler)
     romeways.connector_register(
-        connector=MemoryQueueConnector,
+        connector=connector,
         config=MemoryConnectorConfig(connector_name="loadtest"),
         spawn_process=False,
     )
@@ -98,7 +120,7 @@ async def _run_consumer_until(predicate, *, timeout: float) -> bool:
 async def scenario_throughput(messages: int, chunk: int, timeout: float) -> bool:
     print("\n== Throughput (drain a pre-filled queue) ==")
     _reset()
-    queue: Queue = Queue()
+    queue = _new_queue()
     counters = {"n": 0}
     latencies: list[float] = []
 
@@ -135,7 +157,7 @@ async def scenario_throughput(messages: int, chunk: int, timeout: float) -> bool
 async def scenario_resend(retries: int, timeout: float) -> bool:
     print("\n== Resend (handler always raises ResendException) ==")
     _reset()
-    queue: Queue = Queue()
+    queue = _new_queue()
     counters = {"deliveries": 0}
 
     async def handler(message: romeways.Message) -> None:
@@ -163,7 +185,7 @@ async def scenario_soak(
 ) -> bool:
     print("\n== Soak (steady enqueue + sampling) ==")
     _reset()
-    queue: Queue = Queue()
+    queue = _new_queue()
     counters = {"produced": 0, "consumed": 0}
 
     async def handler(message: romeways.Message) -> None:
@@ -274,7 +296,15 @@ def main() -> None:
     parser.add_argument("--rate", type=int, default=5000)
     parser.add_argument("--interval", type=float, default=5)
     parser.add_argument("--timeout", type=float, default=60)
+    parser.add_argument(
+        "--backend",
+        choices=["mp", "local"],
+        default="mp",
+        help="mp = multiprocessing.Queue (default); "
+        "local = queue.SimpleQueue, in-process & fast (needs romeways-memory-queue >= 0.3.0)",
+    )
     args = parser.parse_args()
+    _BACKEND["name"] = args.backend
 
     # The harness intentionally runs at frequency=0.0 to maximise throughput, which
     # makes romeways emit a "handler slower than frequency" warning every cycle.

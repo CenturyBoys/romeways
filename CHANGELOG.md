@@ -18,6 +18,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   added `hypothesis` to the dev dependency group.
 - `loadtest/` harness (`throughput`, `resend`, `soak`, `smoke` scenarios) driving a real
   in-process consumer over the `memory` extra, plus a non-blocking `loadtest-smoke` CI job.
+  The harness can target either memory backend via `--backend {mp,local}`.
+- **`romeways-memory-queue` 0.3.0**: new `LocalMemoryQueueConnector` / `LocalMemoryQueueConfig`
+  backed by a thread-safe `queue.SimpleQueue` for the in-process (`spawn_process=False`) path.
+  Avoids `multiprocessing.Queue`'s pickling/IPC overhead — measured ~4× the throughput of
+  `MemoryQueueConnector` on a pre-filled drain (~2.6k → ~11k msg/s locally). Re-exported from
+  `romeways` when the extra is installed; the `memory` extra now allows `>=0.2.0,<0.4`.
+
+### Performance
+- Review (via the new `loadtest` harness) identified the per-message ceiling as
+  `multiprocessing.Queue` pickling/IPC; see the new `LocalMemoryQueueConnector` above.
+- `MemoryQueueConnector.get_messages` now drains with `get_nowait()`/`Empty` instead of
+  `empty()` + `get_nowait()` — removes an unreliable `empty()` call and a check-then-get race
+  (worth ~+30% on the mp backend).
+- The "handler slower than frequency" warning is now throttled (at most once per 60s) instead
+  of once per poll cycle, so a persistently slow handler no longer floods the logs.
+- `ChauffeurService._resend_message` reuses the already-parsed `Message` instead of re-parsing
+  the raw bytes on the resend path.
 
 ### Changed
 - Reworked `README.md`: added CI/Codecov/PyPI/Python/License badges, a "Why Romeways" section,
@@ -40,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ChauffeurService._last_execution_time` as `float | None`, and index `_region_maps` by key
   (instead of `.get()`) in `GuideService.start` so the spawner receives a non-optional
   `RegionMap`.
+- `ChauffeurService._resolve_message` now catches `Exception` instead of `BaseException`, so
+  `asyncio.CancelledError` propagates and cooperative cancellation of a running handler works
+  (it was previously swallowed and logged as a handler error).
+- `ChauffeurService._clock_handler` uses `time.monotonic()` instead of wall-clock `time.time()`
+  for interval timing (immune to system clock adjustments).
+- `Message.from_message` no longer raises on invalid UTF-8 input: it catches `UnicodeDecodeError`
+  and decodes with `errors="replace"`, so the parser is total for any `bytes`.
 
 ### Maturity
 - Tested on Python 3.11 / 3.12 / 3.13 / 3.14; ruff- and mypy-clean; ~98% line coverage.

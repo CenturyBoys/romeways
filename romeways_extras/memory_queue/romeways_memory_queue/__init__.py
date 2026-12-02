@@ -1,2 +1,2 @@
-from .config import MemoryQueueConfig, MemoryConnectorConfig
-from .infrastructure import MemoryQueueConnector
+from .config import LocalMemoryQueueConfig, MemoryConnectorConfig, MemoryQueueConfig
+from .infrastructure import LocalMemoryQueueConnector, MemoryQueueConnector

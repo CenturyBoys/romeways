@@ -32,6 +32,18 @@ try:
 except ImportError:  # pragma: no cover
     pass
 
+# Local in-process memory connector — added in romeways-memory-queue 0.3.0.
+# Imported separately so older (0.2.x) installs still export the symbols above.
+try:
+    from romeways_memory_queue import (
+        LocalMemoryQueueConfig,
+        LocalMemoryQueueConnector,
+    )
+
+    __all__ += ("LocalMemoryQueueConfig", "LocalMemoryQueueConnector")
+except ImportError:  # pragma: no cover
+    pass
+
 
 # Kafka queue extra
 try:
