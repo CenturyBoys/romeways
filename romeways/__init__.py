@@ -1,3 +1,4 @@
+from .src.app import App, Broker
 from .src.domain.exceptions.exception import ResendException
 from .src.domain.models.message import Message
 from .src.romeways import (
@@ -11,6 +12,8 @@ from .src.romeways import (
 
 __all__ = [
     "AQueueConnector",
+    "App",
+    "Broker",
     "GenericConnectorConfig",
     "GenericQueueConfig",
     "Message",
