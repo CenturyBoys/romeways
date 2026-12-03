@@ -1,5 +1,6 @@
 import asyncio
 import multiprocessing
+import threading
 from collections.abc import Callable
 from multiprocessing.process import BaseProcess
 
@@ -14,26 +15,31 @@ class Spawner(ISpawner):
         self._itineraries = itineraries
         self._processes: list[BaseProcess] = []
         self._tasks: list[asyncio.Task] = []
+        self._threads: list[
+            tuple[threading.Thread, asyncio.AbstractEventLoop, asyncio.Task]
+        ] = []
 
     async def start(self, callback_to_spawn: Callable):
-        if self._region_map.spawn_process:
-            await self._process_worker(
-                region_map=self._region_map,
-                itineraries=self._itineraries,
-                callback_to_spawn=callback_to_spawn,
-            )
-        else:
-            await self._async_worker(
-                region_map=self._region_map,
-                itineraries=self._itineraries,
-                callback_to_spawn=callback_to_spawn,
-            )
+        workers = {
+            "process": self._process_worker,
+            "thread": self._thread_worker,
+            "async": self._async_worker,
+        }
+        await workers[self._region_map.spawn_mode](
+            region_map=self._region_map,
+            itineraries=self._itineraries,
+            callback_to_spawn=callback_to_spawn,
+        )
 
     def close(self):
         for process in self._processes:
             process.kill()
         for task in self._tasks:
             task.cancel()
+        for _thread, loop, task in self._threads:
+            # Cancel the chauffeur task on the thread's own loop; run_until_complete
+            # then returns and the thread exits.
+            loop.call_soon_threadsafe(task.cancel)
 
     async def _async_worker(
         self,
@@ -45,6 +51,36 @@ class Spawner(ISpawner):
             callback_to_spawn(region_map=region_map, itineraries=itineraries)
         )
         self._tasks.append(task)
+
+    async def _thread_worker(
+        self,
+        region_map: RegionMap,
+        itineraries: list[Itinerary],
+        callback_to_spawn: Callable,
+    ):
+        ready = threading.Event()
+        holder: dict = {}
+
+        def thread_wrapper():
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            task = loop.create_task(
+                callback_to_spawn(region_map=region_map, itineraries=itineraries)
+            )
+            holder["loop"] = loop
+            holder["task"] = task
+            ready.set()
+            try:
+                loop.run_until_complete(task)
+            except asyncio.CancelledError:
+                pass
+            finally:
+                loop.close()
+
+        thread = threading.Thread(target=thread_wrapper, daemon=True)
+        thread.start()
+        ready.wait()
+        self._threads.append((thread, holder["loop"], holder["task"]))
 
     async def _process_worker(
         self,

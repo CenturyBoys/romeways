@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Concurrency / free-threading
+- **Real-thread spawn.** `connector_register(..., spawn="thread")` runs a connector on its own
+  OS thread (with its own event loop), alongside the existing `"async"` and `"process"` modes —
+  giving true parallelism for CPU-bound handlers under free-threading. The legacy
+  `spawn_process` bool still works (`True`→`"process"`, `False`→`"async"`); `spawn` overrides it.
+  `close()` stops a thread worker by cancelling its task on the thread's loop.
+- **Registry is now thread-safe.** `GuideService.register_route` / `register_connector` guard
+  their check-then-act mutations with a `threading.Lock`, so registering handlers/connectors
+  from multiple threads no longer loses entries. Verified under a free-threaded (no-GIL) Python
+  3.14t build, where the race was reproduced (lost registrations) and is now gone.
+- **Bumped `meeseeks-singleton` to `>=0.5.0,<0.6`**, whose singleton construction uses
+  double-checked locking — under no-GIL the `GuideService` singleton was being built multiple
+  times (23/30 stress iterations); with 0.5.0 that is 0/30.
+- **CI now also runs the free-threaded (no-GIL) build `3.14t`** (plus `3.15`), so concurrency
+  safety is proven on every run (`tests/.../test_concurrency.py`). Added the Python 3.15 and
+  "Free Threading" trove classifiers. (`3.13t` is excluded — PyO3, a dev-dep build dependency,
+  does not support free-threaded CPython below 3.14.)
+
 ### Added
 - **High-level `App` / `Broker` API** (`romeways.App`, `romeways.Broker`) — an ergonomic layer
   over the registry inspired by FastStream/taskiq. `app.broker(connector, config)` generates and

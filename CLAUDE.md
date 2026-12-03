@@ -101,11 +101,14 @@ to the core (`nats = ["romeways-nats-queue>=0.1.0,<0.2"]`) and re-lock.
   concurrently via `asyncio.gather` (`config.sequential`). `_resolve_message` parses the
   `Message`, awaits the handler, and on `ResendException` resends while
   `message.rw_resend_times < config.retries`; any other exception is logged and swallowed.
-- **Spawner** (`src/infrastructure/spawner/infrastructure.py`): `_async_worker` wraps the work
-  in an `asyncio.Task`; `_process_worker` runs it in a `multiprocessing` process. The process
-  context is pinned to `fork` (`multiprocessing.get_context("fork")`) because Python 3.14
-  defaults Linux to `forkserver`, which pickles the target and breaks the local closures.
-  `close()` kills processes and cancels tasks.
+- **Spawner** (`src/infrastructure/spawner/infrastructure.py`): three execution modes selected
+  by `RegionMap.spawn_mode` (`"async"`/`"thread"`/`"process"`, derived from `connector_register`'s
+  `spawn`/`spawn_process`). `_async_worker` wraps the work in an `asyncio.Task`; `_thread_worker`
+  runs it on a real `threading.Thread` with its own event loop (true parallelism under
+  free-threading); `_process_worker` runs it in a `multiprocessing` process. The process context
+  is pinned to `fork` (`multiprocessing.get_context("fork")`) because Python 3.14 defaults Linux
+  to `forkserver`, which pickles the target and breaks the local closures. `close()` kills
+  processes, cancels tasks, and cancels each thread worker's task on its own loop.
 
 ### Domain objects (`src/domain/`)
 
