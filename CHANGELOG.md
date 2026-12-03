@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from source for now.
 - Core now declares the `nats` optional-dependency (`rome-ways[nats]` →
   `romeways-nats-queue>=0.1.0,<0.2`), now that the extra is published to PyPI.
+- Core now declares the `redis` optional-dependency (`rome-ways[redis]` →
+  `romeways-redis-queue>=0.1.0,<0.2`), now that the extra is published to PyPI.
 - Per-extra **publish workflows** (`publish-memory.yml`, `publish-kafka.yml`,
   `publish-nats.yml`) that build with uv and publish to PyPI via Trusted Publishing (OIDC),
   each triggered by its own prefixed tag (`memory-v*`, `kafka-v*`, `nats-v*`) so the extras
