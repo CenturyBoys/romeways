@@ -67,6 +67,7 @@ relevant `pyproject.toml` first, then push the tag.
 | `romeways-memory-queue` | `romeways_extras/memory_queue/pyproject.toml` | `memory-v<ver>` | `publish-memory.yml` |
 | `romeways-kafka-queue` | `romeways_extras/kafka_queue/pyproject.toml` | `kafka-v<ver>` | `publish-kafka.yml` |
 | `romeways-nats-queue` | `romeways_extras/nats_queue/pyproject.toml` | `nats-v<ver>` | `publish-nats.yml` |
+| `romeways-redis-queue` | `romeways_extras/redis_queue/pyproject.toml` | `redis-v<ver>` | `publish-redis.yml` |
 
 One-time per package on the hosting side: configure the PyPI **Trusted Publisher** (repo +
 workflow filename + environment: `pypi` for core, `pypi-<extra>` for each extra) and create the

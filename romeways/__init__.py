@@ -69,3 +69,16 @@ try:
     __all__ += ("NatsConnectorConfig", "NatsQueueConfig", "NatsQueueConnector")
 except ImportError:  # pragma: no cover
     pass
+
+
+# Redis / KeyDB queue extra
+try:
+    from romeways_redis_queue import (
+        RedisConnectorConfig,
+        RedisQueueConfig,
+        RedisQueueConnector,
+    )
+
+    __all__ += ("RedisConnectorConfig", "RedisQueueConfig", "RedisQueueConnector")
+except ImportError:  # pragma: no cover
+    pass
