@@ -1,4 +1,5 @@
 import logging
+from collections import deque
 
 import nats
 from nats.errors import TimeoutError as NatsTimeoutError
@@ -12,11 +13,17 @@ logger = logging.getLogger("romeways")
 
 
 class NatsQueueConnector(AQueueConnector):
-    """romeways connector backed by NATS JetStream (durable, at-least-once).
+    """romeways connector backed by NATS.
 
-    Uses a durable pull consumer so messages are redelivered across restarts.
-    Each fetched message is acked after it is handed to romeways; romeways' own
-    resend-on-error (``ResendException``) republishes to the same subject.
+    Two backends, selected by ``config.mode``:
+
+    - ``"jetstream"`` (default): durable pull consumer (at-least-once). Each fetched
+      message is acked after it is handed to romeways; redelivery survives restarts.
+    - ``"core"``: plain NATS pub/sub via a queue subscription. No durability — messages
+      published before the consumer starts are not delivered; incoming messages are
+      buffered in memory and drained by ``get_messages``.
+
+    romeways' own resend-on-error (``ResendException``) republishes to the same subject.
     """
 
     _connector_config: NatsConnectorConfig
@@ -27,6 +34,19 @@ class NatsQueueConnector(AQueueConnector):
             servers=self._connector_config.servers,
             name=self._connector_config.name,
         )
+        if self._config.mode == "core":
+            self._buffer: deque[bytes] = deque()
+
+            async def _on_message(msg):
+                self._buffer.append(msg.data)
+
+            self._subscription = await self._nc.subscribe(
+                self._config.subject,
+                queue=self._config.queue_group,
+                cb=_on_message,
+            )
+            return
+
         self._js = self._nc.jetstream()
         # Ensure the stream exists for the subject (idempotent).
         try:
@@ -46,6 +66,14 @@ class NatsQueueConnector(AQueueConnector):
         )
 
     async def get_messages(self, max_chunk_size: int) -> list[bytes]:
+        if self._config.mode == "core":
+            buffer: list[bytes] = []
+            for _ in range(abs(max_chunk_size)):
+                if not self._buffer:
+                    break
+                buffer.append(self._buffer.popleft())
+            return buffer
+
         try:
             messages = await self._subscription.fetch(
                 batch=abs(max_chunk_size),
@@ -60,4 +88,7 @@ class NatsQueueConnector(AQueueConnector):
         return buffer
 
     async def send_messages(self, message: bytes):
-        await self._js.publish(self._config.subject, message)
+        if self._config.mode == "core":
+            await self._nc.publish(self._config.subject, message)
+        else:
+            await self._js.publish(self._config.subject, message)
