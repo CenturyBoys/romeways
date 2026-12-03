@@ -21,10 +21,15 @@ from romeways import GenericQueueConfig
 @dataclass(slots=True, frozen=True)
 class RedisQueueConfig(GenericQueueConfig):
     """
-    key: str Redis / KeyDB list key used as the queue.
+    key: str Redis / KeyDB key — a list (mode="list") or a stream (mode="streams").
+    mode: "list" | "streams" Backend data structure. Default "list".
+    group / consumer: str Consumer group / consumer name (streams mode only).
     """
 
     key: str
+    mode: str = "list"        # "list" or "streams"
+    group: str = "romeways"   # streams only
+    consumer: str = "romeways"  # streams only
     connector_name: str
     frequency: float
     max_chunk_size: int
@@ -86,12 +91,16 @@ romeways.connector_register(
 asyncio.run(romeways.start())
 ```
 
-## Semantics
+## Backends (`mode`)
 
-- A Redis **list** is the queue: producers `RPUSH` to the right, the consumer `LPOP`s from the
-  left — FIFO.
-- `get_messages` pops up to `max_chunk_size` items in one `LPOP key count` call.
-- There are no consumer groups / acks (that would be Redis Streams); romeways' own
-  resend-on-error (`ResendException`) re-pushes the message to the same list, honouring the
-  queue's `retries`.
+- **`list`** (default): a Redis list — producers `RPUSH` to the right, the consumer `LPOP key
+  count`s from the left (FIFO, no acks). Requires Redis >= 6.2 / KeyDB.
+- **`streams`**: a Redis stream with a consumer group — `XADD` to send, `XREADGROUP` + `XACK`
+  to consume. Gives consumer groups and redelivery of unacked entries. Set `group`/`consumer`.
+
+Both backends were tested against a real Redis server (throughput + resend).
+
+## Notes
+- romeways' own resend-on-error (`ResendException`) re-sends the message to the same key,
+  honouring the queue's `retries`.
 - Use `spawn_process=False`: the Redis connection is created in `on_start` on the running loop.

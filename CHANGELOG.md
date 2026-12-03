@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Configurable backends on the Redis and NATS extras** (`mode` on the queue config):
+  - `romeways-redis-queue` **0.1.1**: `mode="list"` (default, RPUSH/LPOP) or `mode="streams"`
+    (XADD / XREADGROUP+XACK consumer group). Both tested against a real Redis.
+  - `romeways-nats-queue` **0.1.2**: `mode="jetstream"` (default, durable pull consumer) or
+    `mode="core"` (plain pub/sub via a queue subscription, in-memory buffer). Both tested
+    against a real `nats-server -js` — NATS is no longer "beta".
+
 - `CLAUDE.md` documenting the architecture (Guide/Chauffeur/Itinerary/RegionMap/Spawner),
   the public API, the connector contract, the extras, and the uv/CI commands.
 - Docstrings on the public surface: `queue_consumer`, `connector_register`, `start`,

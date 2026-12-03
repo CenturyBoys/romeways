@@ -95,11 +95,18 @@ romeways.connector_register(
 asyncio.run(romeways.start())
 ```
 
-## Semantics
+## Backends (`mode`)
 
-- Messages are consumed through a **durable pull consumer**, so unacked messages are
-  redelivered after a restart.
-- Each fetched message is acked once handed to romeways; romeways' own resend-on-error
-  (`ResendException`) republishes to the same subject, honouring the queue's `retries`.
-- Use `spawn_process=False`: the NATS connection is created in `on_start` on the running
-  event loop.
+- **`jetstream`** (default): a **durable pull consumer** (at-least-once) — unacked messages are
+  redelivered after a restart. Needs `stream` and `durable`. Each fetched message is acked once
+  handed to romeways.
+- **`core`**: plain NATS **pub/sub** via a queue subscription (`queue_group`). No durability —
+  messages published before the consumer starts are not delivered; incoming messages are
+  buffered in memory and drained by `get_messages`.
+
+Both backends were tested against a real `nats-server -js`.
+
+## Notes
+- romeways' own resend-on-error (`ResendException`) republishes to the same subject, honouring
+  the queue's `retries`.
+- Use `spawn_process=False`: the NATS connection is created in `on_start` on the running loop.
