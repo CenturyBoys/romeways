@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Concurrency / free-threading
+- **Registry is now thread-safe.** `GuideService.register_route` / `register_connector` guard
+  their check-then-act mutations with a `threading.Lock`, so registering handlers/connectors
+  from multiple threads no longer loses entries. Verified under a free-threaded (no-GIL) Python
+  3.14t build, where the race was reproduced (lost registrations) and is now gone.
+- **Bumped `meeseeks-singleton` to `>=0.5.0,<0.6`**, whose singleton construction uses
+  double-checked locking — under no-GIL the `GuideService` singleton was being built multiple
+  times (23/30 stress iterations); with 0.5.0 that is 0/30.
+- **CI now also runs the free-threaded builds** `3.13t` / `3.14t` (plus `3.15`), so concurrency
+  safety is proven on every run (`tests/.../test_concurrency.py`). Added the Python 3.15 and
+  "Free Threading" trove classifiers.
+
 ### Added
 - **Configurable backends on the Redis and NATS extras** (`mode` on the queue config):
   - `romeways-redis-queue` **0.1.1**: `mode="list"` (default, RPUSH/LPOP) or `mode="streams"`

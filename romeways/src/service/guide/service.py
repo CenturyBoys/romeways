@@ -1,4 +1,5 @@
 import asyncio
+import threading
 from collections.abc import Callable
 
 import meeseeks
@@ -21,6 +22,11 @@ class GuideService(IGuide):
         self._itineraries = {}
         self._region_maps = {}
         self._spawners = []
+        # Guards the check-then-act registry mutations below. The singleton
+        # construction itself is made atomic by meeseeks (double-checked locking);
+        # this lock keeps the registry consistent when handlers/connectors are
+        # registered from multiple threads (true parallelism under free-threading).
+        self._lock = threading.Lock()
 
     def register_route(
         self, queue_name: str, config: GenericQueueConfig, callback: Callable
@@ -30,9 +36,10 @@ class GuideService(IGuide):
             config=config,
             callback=callback,
         )
-        if config.connector_name not in self._itineraries:
-            self._itineraries.update({config.connector_name: []})
-        self._itineraries[config.connector_name].append(itinerary)
+        with self._lock:
+            if config.connector_name not in self._itineraries:
+                self._itineraries[config.connector_name] = []
+            self._itineraries[config.connector_name].append(itinerary)
 
     def register_connector(
         self,
@@ -43,8 +50,9 @@ class GuideService(IGuide):
         region_map = RegionMap(
             spawn_process=spawn_process, config=config, connector=connector
         )
-        if config.connector_name not in self._region_maps:
-            self._region_maps.update({config.connector_name: region_map})
+        with self._lock:
+            if config.connector_name not in self._region_maps:
+                self._region_maps[config.connector_name] = region_map
 
     async def start(self):
         self._spawners = [
