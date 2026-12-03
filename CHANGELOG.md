@@ -14,9 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bumped `meeseeks-singleton` to `>=0.5.0,<0.6`**, whose singleton construction uses
   double-checked locking — under no-GIL the `GuideService` singleton was being built multiple
   times (23/30 stress iterations); with 0.5.0 that is 0/30.
-- **CI now also runs the free-threaded builds** `3.13t` / `3.14t` (plus `3.15`), so concurrency
+- **CI now also runs the free-threaded (no-GIL) build `3.14t`** (plus `3.15`), so concurrency
   safety is proven on every run (`tests/.../test_concurrency.py`). Added the Python 3.15 and
-  "Free Threading" trove classifiers.
+  "Free Threading" trove classifiers. (`3.13t` is excluded — PyO3, a dev-dep build dependency,
+  does not support free-threaded CPython below 3.14.)
 
 ### Added
 - **Configurable backends on the Redis and NATS extras** (`mode` on the queue config):
