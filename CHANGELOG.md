@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Concurrency / free-threading
+- **Real-thread spawn.** `connector_register(..., spawn="thread")` runs a connector on its own
+  OS thread (with its own event loop), alongside the existing `"async"` and `"process"` modes —
+  giving true parallelism for CPU-bound handlers under free-threading. The legacy
+  `spawn_process` bool still works (`True`→`"process"`, `False`→`"async"`); `spawn` overrides it.
+  `close()` stops a thread worker by cancelling its task on the thread's loop.
 - **Registry is now thread-safe.** `GuideService.register_route` / `register_connector` guard
   their check-then-act mutations with a `threading.Lock`, so registering handlers/connectors
   from multiple threads no longer loses entries. Verified under a free-threaded (no-GIL) Python

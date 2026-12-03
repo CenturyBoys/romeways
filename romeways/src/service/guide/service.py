@@ -46,9 +46,13 @@ class GuideService(IGuide):
         connector: type[AQueueConnector],
         config: GenericConnectorConfig,
         spawn_process: bool,
+        spawn: str | None = None,
     ):
         region_map = RegionMap(
-            spawn_process=spawn_process, config=config, connector=connector
+            spawn_process=spawn_process,
+            config=config,
+            connector=connector,
+            spawn=spawn,
         )
         with self._lock:
             if config.connector_name not in self._region_maps:

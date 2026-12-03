@@ -19,6 +19,7 @@ class IGuide(ABC):
         connector: type[AQueueConnector],
         config: GenericConnectorConfig,
         spawn_process: bool,
+        spawn: str | None = None,
     ):
         pass
 

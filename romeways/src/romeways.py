@@ -40,7 +40,9 @@ def queue_consumer(queue_name: str, config: GenericQueueConfig):
 def connector_register(
     connector: type[AQueueConnector],
     config: GenericConnectorConfig,
-    spawn_process: bool,
+    spawn_process: bool = False,
+    *,
+    spawn: str | None = None,
 ):
     """Register a connector class for a ``connector_name``.
 
@@ -50,10 +52,14 @@ def connector_register(
     :param connector: A concrete :class:`~romeways.AQueueConnector` subclass.
     :param config: A :class:`~romeways.GenericConnectorConfig` (or subclass) carrying the
         settings the connector needs to reach the queue.
-    :param spawn_process: If ``True`` the connector runs in a separate process; if
-        ``False`` it runs as an asyncio task in the current loop.
+    :param spawn_process: Back-compat flag: ``True`` runs the connector in a separate
+        process, ``False`` as an asyncio task. Ignored when ``spawn`` is given.
+    :param spawn: Execution mode — ``"async"`` (asyncio task), ``"thread"`` (a real OS
+        thread with its own event loop, for true parallelism under free-threading) or
+        ``"process"``. Overrides ``spawn_process``.
     :raises TypeError: if ``config`` is not a ``GenericConnectorConfig`` or ``connector``
         is not an ``AQueueConnector`` subclass.
+    :raises ValueError: if ``spawn`` is not one of ``"async"``/``"thread"``/``"process"``.
     """
     if not isinstance(config, GenericConnectorConfig):
         raise TypeError(
@@ -63,8 +69,11 @@ def connector_register(
     if not issubclass(connector, AQueueConnector):
         raise TypeError("The connector attribute is not a subclass of AQueueConnector")
 
+    if spawn is not None and spawn not in ("async", "thread", "process"):
+        raise ValueError('spawn must be one of "async", "thread" or "process"')
+
     GuideService().register_connector(
-        connector=connector, config=config, spawn_process=spawn_process
+        connector=connector, config=config, spawn_process=spawn_process, spawn=spawn
     )
 
 

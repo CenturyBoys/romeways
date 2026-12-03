@@ -19,8 +19,8 @@ concurrency, resend-on-error and process/async isolation.
 - **Write only the handler.** Decorate an async function and romeways calls it for each message.
 - **Queue-agnostic core.** Backends ship as separate extras (`memory`, `kafka`); swap them
   without touching your handlers.
-- **Process or async isolation.** Run each connector in its own process or as an asyncio task
-  with a single flag (`spawn_process`).
+- **Async, thread or process.** Run each connector as an asyncio task, on a real OS thread
+  (true parallelism under free-threading), or in its own process — one `spawn` argument.
 - **Built-in resend-on-error.** Raise `ResendException` and romeways requeues the message up to
   a configurable number of `retries`.
 - **Polling you control.** Per-queue `frequency`, `max_chunk_size`, and sequential vs.
@@ -121,10 +121,38 @@ message is requeued and its `rw_resend_times` is incremented, but **only while
 `rw_resend_times < retries`**. Any other exception raised by the handler is logged and the
 message is dropped.
 
-## 🧵 Spawn a process
+## 🧵 Spawn: async, thread or process
 
-Each connector can run in a separate process or as an async worker. Pass `spawn_process=True`
-to `connector_register` for process isolation, or `False` to run it as an asyncio task.
+Each connector runs in one of three execution modes, chosen with the `spawn` argument of
+`connector_register`:
+
+| `spawn`     | Runs in                                   | Use for |
+|-------------|-------------------------------------------|---------|
+| `"async"`   | an asyncio task in the current loop (default) | IO-bound handlers |
+| `"thread"`  | a real OS thread with its own event loop  | blocking handlers; true parallelism under free-threading |
+| `"process"` | a separate process (`fork`)               | CPU-bound work / isolation |
+
+```python
+romeways.connector_register(MyConnector, config, spawn="thread")
+```
+
+The legacy `spawn_process=True`/`False` flag still works (`True` → `"process"`, `False` →
+`"async"`); `spawn` overrides it when given.
+
+## 🔒 Concurrency & free-threading
+
+Romeways is safe under asyncio **and** real threads, including the free-threaded (no-GIL)
+CPython builds (tested in CI on **3.14t**):
+
+- **Thread-safe registry** — `queue_consumer` / `connector_register` can be called from multiple
+  threads; the registry guards its mutations with a lock, and the `GuideService` singleton is
+  built atomically (`meeseeks-singleton` double-checked locking). This is exercised under a
+  free-threaded build on every CI run.
+- **True parallelism** — `spawn="thread"` runs each connector on its own OS thread, so under
+  free-threading CPU-bound handlers run in parallel without the GIL.
+- **Caveat (fork × threads):** `spawn="process"` uses a `fork` context. Forking a process that
+  already has threads is discouraged since Python 3.12 — avoid mixing `spawn="process"` with
+  `spawn="thread"` in the same program.
 
 ## 📖 API reference
 

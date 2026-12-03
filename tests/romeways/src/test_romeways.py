@@ -103,6 +103,28 @@ def test_connector_register():
     )
 
 
+def test_connector_register_thread_spawn():
+    guide_service_singleton_ref.clean_references()
+    romeways.connector_register(
+        connector=StubQueueConnector,
+        config=GenericConnectorConfig(connector_name="test_connector_name"),
+        spawn="thread",
+    )
+    from romeways.src.service.guide import GuideService
+
+    region_map = GuideService()._region_maps["test_connector_name"]
+    assert region_map.spawn_mode == "thread"
+
+
+def test_connector_register_invalid_spawn():
+    with pytest.raises(ValueError):
+        romeways.connector_register(
+            connector=StubQueueConnector,
+            config=GenericConnectorConfig(connector_name="x"),
+            spawn="bogus",
+        )
+
+
 @pytest.mark.asyncio
 async def test_start():
     guide_service_singleton_ref.clean_references()
