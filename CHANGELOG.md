@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **High-level `App` / `Broker` API** (`romeways.App`, `romeways.Broker`) — an ergonomic layer
+  over the registry inspired by FastStream/taskiq. `app.broker(connector, config)` generates and
+  injects a unique `connector_name`, and `@broker.consumer(queue_name, config)` registers a
+  handler — no magic `connector_name` string to keep in sync. The low-level
+  `queue_consumer`/`connector_register`/`start` API is unchanged.
+- `Message.json()` convenience method (parses `payload` as JSON).
+
+### Changed (DX)
+- **`GenericQueueConfig` / `GenericConnectorConfig` are now keyword-only (`kw_only=True`) with
+  sensible defaults** (`connector_name=""`, `frequency=1.0`, `max_chunk_size=100`,
+  `sequential=False`, `retries=3`). The minimal queue config is now just the backend field(s),
+  e.g. `MemoryQueueConfig(queue=q)` or `RedisQueueConfig(key="k")`. This also lets
+  connector-specific subclasses add required fields without dataclass field-ordering errors.
+  **Breaking:** these configs must now be built with keyword arguments (positional construction
+  no longer works).
+
+### Added
 - **Configurable backends on the Redis and NATS extras** (`mode` on the queue config):
   - `romeways-redis-queue` **0.1.1**: `mode="list"` (default, RPUSH/LPOP) or `mode="streams"`
     (XADD / XREADGROUP+XACK consumer group). Both tested against a real Redis.

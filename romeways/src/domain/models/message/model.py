@@ -40,3 +40,7 @@ class Message:
                 "rw_resend_times": self.rw_resend_times,
             }
         ).encode()
+
+    def json(self):
+        """Parse ``payload`` as JSON (convenience for handlers)."""
+        return json.loads(self.payload)
