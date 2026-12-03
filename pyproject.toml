@@ -1,6 +1,6 @@
 [project]
 name = "rome-ways"
-version = "0.2.2"
+version = "0.3.0"
 description = "A queue framework"
 authors = [{ name = "Marco Sievers de Almeida Ximit Gaia", email = "im.ximit@gmail.com" }]
 requires-python = ">=3.11,<4"

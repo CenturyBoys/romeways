@@ -130,7 +130,9 @@ to `connector_register` for process isolation, or `False` to run it as an asynci
 
 | Symbol                                                      | Kind      | Description                                                        |
 |-------------------------------------------------------------|-----------|-------------------------------------------------------------------|
-| `@queue_consumer(queue_name, config)`                       | decorator | Registers an async handler for a queue                            |
+| `App()` / `app.broker(connector, config)` / `app.run()`     | class     | High-level API: create brokers and run (see Quick start)          |
+| `Broker.consumer(queue_name, config)`                       | decorator | Registers a handler on a broker (auto-links connector ↔ queue)    |
+| `@queue_consumer(queue_name, config)`                       | decorator | Registers an async handler for a queue (low-level)                |
 | `connector_register(connector, config, spawn_process)`      | function  | Registers a connector class for a `connector_name`                |
 | `start()`                                                   | coroutine | Starts all connectors and runs until cancelled                    |
 | `GenericConnectorConfig`                                    | dataclass | Base connector config (inherit to extend)                         |
@@ -139,45 +141,58 @@ to `connector_register` for process isolation, or `False` to run it as an asynci
 | `ResendException`                                           | exception | Raise inside a handler to requeue the current message             |
 | `AQueueConnector`                                           | ABC       | Base class a connector backend implements                         |
 
-## 🚀 Example
+## 🚀 Quick start (Broker / App)
 
-For this example we use the `memory` extra:
+The high-level `Broker` / `App` API wires the connector to its queues for you — no
+`connector_name` string to keep in sync, and config fields default to sensible values:
 
 ```python
 from multiprocessing import Queue
 
 import romeways
 
-# Config the connector
 queue = Queue()
 
-# Create a queue config
-config_q = romeways.MemoryQueueConfig(
-    connector_name="memory-dev1",
-    frequency=1.0,
-    max_chunk_size=100,
-    sequential=False,
-    retries=3,
-    queue=queue,
-)
+app = romeways.App()
+broker = app.broker(romeways.MemoryQueueConnector, romeways.MemoryConnectorConfig())
 
 
-# Register a controller/consumer for the queue name
+@broker.consumer("queue.payment.done", romeways.MemoryQueueConfig(queue=queue))
+async def controller(message: romeways.Message):
+    print(message.json())  # payload parsed as JSON
+
+
+# Then, inside an event loop:
+# await app.run()
+```
+
+## 🧱 Low-level API
+
+`Broker` is sugar over the registry; you can also register connectors and consumers
+directly. Here you link a connector to its queues via a shared `connector_name`:
+
+```python
+import romeways
+
+config_q = romeways.MemoryQueueConfig(connector_name="memory-dev1", queue=queue)
+
+
 @romeways.queue_consumer(queue_name="queue.payment.done", config=config_q)
 async def controller(message: romeways.Message):
     print(message)
 
 
-config_p = romeways.MemoryConnectorConfig(connector_name="memory-dev1")
-
-# Register a connector
 romeways.connector_register(
-    connector=romeways.MemoryQueueConnector, config=config_p, spawn_process=True
+    connector=romeways.MemoryQueueConnector,
+    config=romeways.MemoryConnectorConfig(connector_name="memory-dev1"),
+    spawn_process=True,
 )
 
-# Then, inside an event loop:
 # await romeways.start()
 ```
+
+`GenericQueueConfig` fields are keyword-only with defaults (`frequency=1.0`,
+`max_chunk_size=100`, `sequential=False`, `retries=3`), so you only pass what you need.
 
 ## 🛠️ Development
 
