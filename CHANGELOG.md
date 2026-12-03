@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Avoids `multiprocessing.Queue`'s pickling/IPC overhead — measured ~4× the throughput of
   `MemoryQueueConnector` on a pre-filled drain (~2.6k → ~11k msg/s locally). Re-exported from
   `romeways` when the extra is installed; the `memory` extra now allows `>=0.2.0,<0.4`.
+- **New `romeways-redis-queue` extra** (`romeways_extras/redis_queue/`): `RedisQueueConnector` /
+  `RedisQueueConfig` / `RedisConnectorConfig` over a **Redis / KeyDB list** (FIFO: `RPUSH` to
+  send, `LPOP key count` to consume). KeyDB works as a drop-in. Functionally tested against a
+  real Redis server (throughput + FIFO order + resend). Optionally re-exported from `romeways`.
 - **New `romeways-nats-queue` extra** (`romeways_extras/nats_queue/`): `NatsQueueConnector` /
   `NatsQueueConfig` / `NatsConnectorConfig` over **NATS JetStream** (durable pull consumer,
   at-least-once). Optionally re-exported from `romeways`. Not yet published to PyPI; install
